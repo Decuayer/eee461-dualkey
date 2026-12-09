@@ -1,0 +1,40 @@
+# DualKey - host (PC) unit tests for the pure-C app/ layer (proposal 9.1).
+# Origin: own.
+#
+#   cmake -S tests/host -B build/host -G Ninja && cmake --build build/host && ctest --test-dir build/host --output-on-failure
+#
+# app/ must compile cleanly on the PC with -Wall -Wextra -Wpedantic -Wconversion
+# -Werror -std=c11 and run under AddressSanitizer + UBSan.
+
+cmake_minimum_required(VERSION 3.22)
+project(dualkey_host_tests C)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+
+option(DUALKEY_SANITIZE "Build with -fsanitize=address,undefined" ON)
+
+set(FW ${CMAKE_CURRENT_SOURCE_DIR}/../../firmware)
+
+add_compile_options(-Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wstrict-prototypes -Werror -g -O1)
+if(DUALKEY_SANITIZE)
+  add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all)
+  add_link_options(-fsanitize=address,undefined)
+endif()
+include_directories(${FW}/app ${FW}/ports ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/fakes)
+
+# app/ code under test, compiled once
+add_library(dualkey_app STATIC
+    ${FW}/app/protocol.c
+    ${FW}/app/event_queue.c)
+
+add_library(dualkey_fakes STATIC
+    fakes/fake_irq.c)
+
+enable_testing()
+foreach(t test_protocol test_event_queue)
+  add_executable(${t} ${t}.c)
+  target_link_libraries(${t} PRIVATE dualkey_app dualkey_fakes)
+  add_test(NAME ${t} COMMAND ${t})
+endforeach()

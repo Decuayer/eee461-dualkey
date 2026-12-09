@@ -10,8 +10,8 @@ Windows: create a virtual COM pair (e.g. com0com COM10<->COM11), then
     python fake_dualkey.py --port COM10
     python dualkey_logger.py -p COM11
 
-The event codes/results used here are guesses until the firmware defines
-them (see README, assumption A3).
+The event codes/results are the firmware's real set
+(firmware/app/protocol_codes.h, docs/protocol.md).
 """
 
 from __future__ import annotations
@@ -24,18 +24,29 @@ import time
 
 from dualkey_protocol import build_frame, parse_line
 
+# Same codes/results as firmware/app/protocol_codes.h (docs/protocol.md).
 EVENTS = [
     ("GRANT", "U03", "OK"),
     ("GRANT", "U07", "OK"),
     ("DENY", "U03", "BAD_PIN"),
     ("DENY", "UID:9A3F", "UNKNOWN_CARD"),
     ("DENY", "U12", "TIMEOUT"),
-    ("LOCKOUT", "U03", "30S"),
+    ("DENY", "U12", "CANCEL"),
+    ("LOCKOUT", "U03", "START"),
+    ("LOCKOUT", "U03", "END"),
     ("EXIT", "-", "OK"),
     ("DOOR", "-", "OPEN"),
     ("DOOR", "-", "CLOSED"),
+    ("RELOCK", "-", "OK"),
     ("ALARM", "-", "DOOR_OPEN"),
+    ("ALARM", "-", "CLEAR"),
     ("VLOW", "-", "4.42V"),
+    ("VOK", "-", "4.61V"),
+    ("ADMIN", "U00", "ENTER"),
+    ("ENROL", "U05", "OK"),
+    ("DELETE", "U05", "OK"),
+    ("ADMIN", "U00", "EXIT"),
+    ("TXOVF", "-", "DROP:1"),
 ]
 
 
@@ -83,7 +94,8 @@ def main() -> int:
 
     p = Port(args.port, args.baud)
     print(f"Fake DualKey on {p.name}  (Ctrl+C to stop)", flush=True)
-    p.write("DualKey fw v0.1 boot\r\n")  # non-frame text line, like a banner
+    p.write("DualKey fw 0.1.0 (fake)\r\n")  # non-frame text line, like the firmware banner
+    p.write(build_frame("EVT,0,BOOT,-,POR"))
 
     t0 = time.monotonic()
     sent = 0
@@ -110,8 +122,10 @@ def main() -> int:
                         p.write(build_frame("NAK,CRC"))
                     elif fr.fields[:1] == ["LIST"]:
                         p.write(build_frame("ACK,LIST,2,U03,U07"))
-                    elif fr.fields[:1] in (["ADD"], ["DEL"]):
-                        p.write(build_frame(f"ACK,{fr.fields[0]}"))
+                    elif fr.fields[:1] == ["ADD"] and len(fr.fields) == 3:
+                        p.write(build_frame("ACK,ADD,U05"))
+                    elif fr.fields[:1] == ["DEL"] and len(fr.fields) == 2:
+                        p.write(build_frame("ACK,DEL,U05"))
                     else:
                         p.write(build_frame("NAK,SYNTAX"))
                 time.sleep(0.005)
