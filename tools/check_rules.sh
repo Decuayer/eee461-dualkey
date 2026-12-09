@@ -42,5 +42,8 @@ while IFS= read -r f; do
   fi
 done < <(find "${existing[@]}" tests/host -type f \( -name '*.c' -o -name '*.h' \) | sort)
 
+# 4) generated font table must match its glyph art
+if ! python3 tools/font/gen_font5x7.py --check; then fail=1; fi
+
 if [[ $fail -eq 0 ]]; then echo "check_rules: OK"; fi
 exit $fail

@@ -29,8 +29,11 @@ add_library(dualkey_app STATIC
     ${FW}/app/protocol.c
     ${FW}/app/event_queue.c
     ${FW}/app/key_debounce.c
+    ${FW}/app/ui_text.c
     ${FW}/app/supply_mon.c
-    ${FW}/devices/buzzer.c)
+    ${FW}/devices/buzzer.c
+    ${FW}/devices/font5x7.c
+    ${FW}/devices/oled_fb.c)
 
 add_library(dualkey_fakes STATIC
     fakes/fake_irq.c
@@ -38,7 +41,7 @@ add_library(dualkey_fakes STATIC
     ref/crc32_stm32_ref.c)
 
 enable_testing()
-foreach(t test_protocol test_event_queue test_ts_compose test_buzzer test_lockout test_supply_mon test_crc32 test_key_debounce)
+foreach(t test_protocol test_event_queue test_ts_compose test_buzzer test_lockout test_supply_mon test_crc32 test_key_debounce test_oled)
   add_executable(${t} ${t}.c)
   target_link_libraries(${t} PRIVATE dualkey_app dualkey_fakes)
   add_test(NAME ${t} COMMAND ${t})

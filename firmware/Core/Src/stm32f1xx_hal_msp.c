@@ -2,7 +2,7 @@
  * DualKey - stm32f1xx_hal_msp.c
  * Origin: own (structure follows STM32CubeMX-generated MSP code).
  * Purpose: HAL MSP callbacks: peripheral clocks and pin muxing for the
- *          HAL-initialised peripherals only (USART1 now; SPI1, I2C1 later).
+ *          HAL-initialised peripherals only (USART1, I2C1; SPI1 later).
  *          HAL_GPIO_Init is allowed ONLY here (CubeMX init boilerplate).
  *          The AFIO SWJ remap is NOT done here: it is register-level in bsp/afio.c.
  */
@@ -41,5 +41,33 @@ void HAL_UART_MspDeInit(UART_HandleTypeDef *huart)
     if (huart->Instance == USART1) {
         __HAL_RCC_USART1_CLK_DISABLE();
         HAL_GPIO_DeInit(GPIOA, GPIO_PIN_9 | GPIO_PIN_10);
+    }
+}
+
+void HAL_I2C_MspInit(I2C_HandleTypeDef *hi2c)
+{
+    if (hi2c->Instance == I2C1) {
+        GPIO_InitTypeDef gpio = { 0 };
+
+        /* Pins first, then the I2C clock (CubeMX order for F1, see ES096 2.13.7). */
+        __HAL_RCC_GPIOB_CLK_ENABLE();
+        /* PB6 SCL, PB7 SDA: alternate function open-drain, no remap (AFIO_MAPR.I2C1_REMAP = 0).
+         * The module has 4.7 k pull-ups to 3.3 V. */
+        gpio.Pin = GPIO_PIN_6 | GPIO_PIN_7;
+        gpio.Mode = GPIO_MODE_AF_OD;
+        gpio.Speed = GPIO_SPEED_FREQ_HIGH;
+        HAL_GPIO_Init(GPIOB, &gpio);
+
+        __HAL_RCC_I2C1_CLK_ENABLE();
+        __HAL_RCC_I2C1_FORCE_RESET();
+        __HAL_RCC_I2C1_RELEASE_RESET();
+    }
+}
+
+void HAL_I2C_MspDeInit(I2C_HandleTypeDef *hi2c)
+{
+    if (hi2c->Instance == I2C1) {
+        __HAL_RCC_I2C1_CLK_DISABLE();
+        HAL_GPIO_DeInit(GPIOB, GPIO_PIN_6 | GPIO_PIN_7);
     }
 }
