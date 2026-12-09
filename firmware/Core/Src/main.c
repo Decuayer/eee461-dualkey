@@ -21,6 +21,7 @@
 #include "protocol.h"
 #include "protocol_codes.h"
 #include "testpin.h"
+#include "tick_tim3.h"
 #include "ts_tim4.h"
 #include "usart1.h"
 
@@ -31,6 +32,9 @@
 #endif
 
 static void SystemClock_Config(void);
+static void on_tick_10ms(void);
+
+static volatile uint8_t s_beat_div;
 
 int main(void)
 {
@@ -51,6 +55,7 @@ int main(void)
     testpin_init();
     leds_init();
     led_red(true);            /* locked */
+    tick_tim3_init(on_tick_10ms);
     usart1_init();
 
     static const char banner[] = "DualKey fw " DUALKEY_FW_VERSION " (" BUILD_KIND ")\r\n";
@@ -61,7 +66,6 @@ int main(void)
                                      EVT_ID_NONE, proto_reset_cause_str(reset_cause));
     port_uart_write(frame, n);
 
-    uint32_t last_beat = port_time_ms();
     for (;;) {
         /* TODO(step D): (1) drain event queue -> access FSM
          * TODO(step C): (2) every 100 ms poll MFRC522
@@ -69,12 +73,17 @@ int main(void)
          * TODO(step D): (4) start DMA for pending log frames
          * TODO(step D): (5) every 1 s read ADC
          * TODO(step B): (6) refresh IWDG                                   */
-        const uint32_t now = port_time_ms();
-        if ((now - last_beat) >= 500u) {      /* Step A blinky; moves to TIM3 in Step B */
-            last_beat = now;
-            gpio_heartbeat_toggle();
-        }
         __WFI();                              /* (7) sleep until the next interrupt */
+    }
+}
+
+/* TIM3 ISR context, every 10 ms (NVIC prio 2). Keep short. */
+static void on_tick_10ms(void)
+{
+    s_beat_div++;
+    if (s_beat_div >= 50u) {                 /* 500 ms -> 1 Hz heartbeat */
+        s_beat_div = 0u;
+        gpio_heartbeat_toggle();
     }
 }
 

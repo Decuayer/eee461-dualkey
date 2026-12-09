@@ -78,6 +78,7 @@ set(DUALKEY_SOURCES
     bsp/irq_cm3.c
     bsp/reset_cause.c
     bsp/testpin.c
+    bsp/tick_tim3.c
     bsp/ts_tim4.c
     devices/leds.c
     app/event_queue.c
