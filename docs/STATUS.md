@@ -144,6 +144,7 @@ Stacked branches (each starts from the previous): `feature/keypad` → `feature/
    (1250 counts of 1.25 kHz = 1.0 s). Same timing, notation only.
 4. **Directory name** `firmware/devices/` instead of `firmware/drivers/` for own device drivers:
    on the case-insensitive macOS file system `drivers/` and the vendored `Drivers/` are the same folder.
+5. **Max frame length** 128 B (the `ACK,LIST` reply with 20 users is 97 B; proposal only sized 48 B event frames).
 6. **Exit-button lock-out**: proposal says "30 ms software lock-out"; implemented as
    "first edge accepted at once, further edges ignored for 30 ms" (lowest NFR-2 latency).
 7. **ADC averaging**: "8-sample average" implemented as an 8-conversion burst every second.
@@ -152,4 +153,3 @@ Stacked branches (each starts from the previous): `feature/keypad` → `feature/
    is impossible).
 9. **OLED DMA** (§7.3 "on hardware it runs by DMA"): blocking transfer of changed pages
    only (D12); timing budget unchanged (≤ 24 ms, typical 3 ms). DMA is on the §12 drop list.
-5. **Max frame length** 128 B (the `ACK,LIST` reply with 20 users is 97 B; proposal only sized 48 B event frames).
