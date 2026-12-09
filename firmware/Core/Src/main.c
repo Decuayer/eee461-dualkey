@@ -10,14 +10,17 @@
  */
 #include "main.h"
 
+#include "afio.h"
 #include "clock.h"
 #include "config.h"
 #include "gpio.h"
+#include "leds.h"
 #include "port_reset.h"
 #include "port_time.h"
 #include "port_uart.h"
 #include "protocol.h"
 #include "protocol_codes.h"
+#include "testpin.h"
 #include "usart1.h"
 
 #ifdef SIM_BUILD
@@ -41,9 +44,11 @@ int main(void)
 
     /* TODO(step B): servo_init_locked() goes HERE, as the very first peripheral
      * action after the clock (NFR-7: CCR1 = 600 before OLED/RFID init). */
-    /* TODO(step B): afio_init() (SWJ_CFG = 010) before PB3/PB4 are configured. */
-
-    gpio_heartbeat_init();
+    afio_init();              /* SWJ_CFG = 010 before PB3/PB4 are touched */
+    gpio_heartbeat_init();    /* also enables the GPIOA/B/C + AFIO clocks */
+    testpin_init();
+    leds_init();
+    led_red(true);            /* locked */
     usart1_init();
 
     static const char banner[] = "DualKey fw " DUALKEY_FW_VERSION " (" BUILD_KIND ")\r\n";

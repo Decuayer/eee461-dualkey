@@ -1,34 +1,40 @@
 /*
  * DualKey - gpio.c
  * Origin: own (register-level, CMSIS stm32f103xb.h; no HAL_GPIO_*).
- * Purpose: PC13 heartbeat LED (Blue Pill on-board LED, active low).
+ * Purpose: GPIO clocks, pin mode helper, PC13 heartbeat LED (active low).
  * Requirements: proposal 6.2.1 (PC13 push-pull 2 MHz).
- *
- * RM0008 9.2.2 GPIOx_CRH: for pin 13, MODE13 = bits 21:20, CNF13 = bits 23:22.
- * Output push-pull 2 MHz: MODE = 10, CNF = 00.
- * RM0008 9.2.5 GPIOx_BSRR: atomic set (BSy) / reset (BRy), no read-modify-write.
  */
 #include "gpio.h"
 
-#include "stm32f1xx.h"
+void gpio_clocks_init(void)
+{
+    RCC->APB2ENR |= RCC_APB2ENR_IOPAEN | RCC_APB2ENR_IOPBEN | RCC_APB2ENR_IOPCEN |
+                    RCC_APB2ENR_AFIOEN;
+    (void)RCC->APB2ENR;   /* read back: clocks are running before the first access */
+}
+
+void gpio_pin_cfg(GPIO_TypeDef *port, uint32_t pin, uint32_t cfg)
+{
+    volatile uint32_t *reg = (pin < 8u) ? &port->CRL : &port->CRH;
+    const uint32_t shift = (pin & 7u) * 4u;
+    uint32_t v = *reg;
+    v &= ~(0xFuL << shift);
+    v |= (cfg & 0xFu) << shift;
+    *reg = v;
+}
 
 void gpio_heartbeat_init(void)
 {
-    RCC->APB2ENR |= RCC_APB2ENR_IOPCEN;
-    (void)RCC->APB2ENR;                       /* read back: clock is active before access */
-
-    GPIOC->BSRR = GPIO_BSRR_BS13;             /* LED off (active low) before driving */
-    uint32_t crh = GPIOC->CRH;
-    crh &= ~(GPIO_CRH_MODE13 | GPIO_CRH_CNF13);
-    crh |= GPIO_CRH_MODE13_1;                 /* MODE13 = 10: output 2 MHz, CNF13 = 00: push-pull */
-    GPIOC->CRH = crh;
+    gpio_clocks_init();
+    gpio_set(GPIOC, 13u);                         /* LED off (active low) before driving */
+    gpio_pin_cfg(GPIOC, 13u, GPIO_CFG_OUT_PP_2MHZ);
 }
 
 void gpio_heartbeat_toggle(void)
 {
     if ((GPIOC->ODR & GPIO_ODR_ODR13) != 0u) {
-        GPIOC->BSRR = GPIO_BSRR_BR13;
+        gpio_clr(GPIOC, 13u);
     } else {
-        GPIOC->BSRR = GPIO_BSRR_BS13;
+        gpio_set(GPIOC, 13u);
     }
 }
