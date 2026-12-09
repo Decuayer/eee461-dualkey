@@ -89,3 +89,6 @@ uint8_t crc8(const char *s, size_t n) {
 - **A5** The proposal's example `$EVT,123456,GRANT,U03,OK*5A` is illustrative: the
   real CRC of that body is `05`.
 - **A6** The PIN-leak check flags any field (other than `t_ms`) that is exactly 4 digits.
+- **A7** The PIN in `CMD,ADD,<uid>,<pin>` (typed with `-i` or `-s`) is replaced by `****`
+  in `raw.log`, `frames.csv` and on the console, in both directions (NFR-8). The CRC
+  columns still describe the real frame on the wire.

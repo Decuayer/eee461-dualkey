@@ -34,7 +34,7 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
-from dualkey_protocol import Frame, build_frame, parse_line
+from dualkey_protocol import Frame, build_frame, mask_secrets, parse_line
 
 TEST_IDS = [f"T-{i}" for i in range(1, 23)]
 
@@ -112,7 +112,7 @@ class RunLog:
         host_time = host_time or datetime.now()
         if host_ms is None:
             host_ms = (time.perf_counter() - self.t0) * 1000.0
-        fr = parse_line(line)
+        fr = mask_secrets(parse_line(line))   # NFR-8: never log a PIN
 
         with self._lock:
             mcu_dt = ""
