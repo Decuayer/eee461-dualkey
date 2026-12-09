@@ -13,15 +13,18 @@
 #include "adc1.h"
 #include "afio.h"
 #include "buzzer.h"
+#include "card_dedup.h"
 #include "clock.h"
 #include "config.h"
 #include "event_queue.h"
 #include "exti.h"
 #include "gpio.h"
 #include "i2c1.h"
+#include "iso14443a.h"
 #include "iwdg.h"
 #include "keypad.h"
 #include "leds.h"
+#include "mfrc522.h"
 #include "port_crc32.h"
 #include "port_reset.h"
 #include "port_time.h"
@@ -30,6 +33,7 @@
 #include "pwm_tim2.h"
 #include "protocol_codes.h"
 #include "servo.h"
+#include "spi1.h"
 #include "ssd1306.h"
 #include "supply_mon.h"
 #include "ui_text.h"
@@ -66,6 +70,14 @@ static bool s_oled_ok;
 static uint8_t s_pin_n;            /* bring-up: COUNT of digits typed, never the digits */
 
 static void show_pin_field(void);
+
+/* RFID: polled from the main loop every 100 ms (FR-1). */
+static bool s_rfid_ok;
+static picc_uid_t s_card;          /* UID of the last accepted EV_CARD */
+static uint32_t s_card_read_us;    /* REQA start -> valid UID (T-1) */
+static card_dedup_t s_dedup;
+
+static void rfid_poll(void);
 
 int main(void)
 {
@@ -111,6 +123,22 @@ int main(void)
         (void)fb_line(&s_fb, 3u, 1u, FB_ALIGN_CENTER, "READY");
         show_pin_field();
     }
+    uint8_t rc_ver = 0u;
+    s_rfid_ok = spi1_init() && mfrc522_init(&rc_ver);   /* ~55 ms (reset wait) */
+#ifdef DUALKEY_DEMO_BSP
+    {
+        static const char hex[] = "0123456789ABCDEF";
+        char t[] = "RC522 version 0x??\r\n";
+        t[16] = hex[rc_ver >> 4];
+        t[17] = hex[rc_ver & 0x0Fu];
+        static const char none[] = "RC522 not found\r\n";
+        if (s_rfid_ok) {
+            port_uart_write(t, sizeof t - 1u);
+        } else {
+            port_uart_write(none, sizeof none - 1u);
+        }
+    }
+#endif
 #ifdef DUALKEY_DEMO_BSP
     if (!s_oled_ok) {
         static const char no_oled[] = "OLED not found\r\n";
@@ -132,13 +160,18 @@ int main(void)
 #endif
 
     uint32_t next_adc_ms = port_time_ms();
+    uint32_t next_rfid_ms = port_time_ms();
     for (;;) {
         /* TODO(step D): (1) drain event queue -> access FSM
-         * TODO(step C): (2) every 100 ms poll MFRC522
+         * (2) MFRC522 every 100 ms: first, so a card is handled in the same pass
          * (3) OLED: changed pages are flushed below
          * TODO(step D): (4) start DMA for pending log frames
          * (5) ADC every 1 s and (6) IWDG refresh: below
          */
+        if (s_rfid_ok && ((int32_t)(port_time_ms() - next_rfid_ms) >= 0)) {   /* (2) */
+            next_rfid_ms = port_time_ms() + CFG_RFID_POLL_MS;
+            rfid_poll();
+        }
         event_t ev;
         while (eq_pop(&s_events, &ev)) {
             handle_event(&ev);
@@ -210,11 +243,57 @@ static void handle_event(const event_t *ev)
         }
         show_pin_field();
         break;
+    case EV_CARD:
+        /* Step C bring-up: beep + show the card. The FSM takes over in Step D. */
+        buzzer_play(BUZ_KEY);
+        {
+            char id[16] = "CARD ";
+            (void)proto_format_uid2(&id[5], sizeof id - 5u, s_card.b, s_card.len);
+            (void)fb_line(&s_fb, 3u, 1u, FB_ALIGN_CENTER, id);
+#ifdef DUALKEY_DEMO_BSP
+            char t[64];
+            size_t k = 0u;
+            for (size_t i = 0u; id[i] != '\0'; i++) {
+                t[k++] = id[i];
+            }
+            static const char s1[] = " len=";
+            static const char s2[] = " read_us=";
+            for (size_t i = 0u; s1[i] != '\0'; i++) {
+                t[k++] = s1[i];
+            }
+            k += proto_format_u32(&t[k], sizeof t - k, s_card.len);
+            for (size_t i = 0u; s2[i] != '\0'; i++) {
+                t[k++] = s2[i];
+            }
+            k += proto_format_u32(&t[k], sizeof t - k, s_card_read_us);
+            t[k++] = '\r';
+            t[k++] = '\n';
+            port_uart_write(t, k);   /* TEXT line for T-1 bring-up */
+#endif
+        }
+        break;
     case EV_DOOR:
         log_evt(EVT_DOOR, EVT_ID_NONE, (ev->arg != 0u) ? RES_OPEN : RES_CLOSED);
         break;
     default:
         break;
+    }
+}
+
+static void rfid_poll(void)
+{
+    picc_uid_t uid;
+    const uint32_t t0 = ts_now_us();
+    if (picc_read_uid(&uid) != PICC_OK) {
+        return;                                /* no card (5 ms timeout) or error */
+    }
+    const uint32_t dt = ts_now_us() - t0;
+    picc_halt();                               /* resting card is not read again */
+    if (card_dedup_accept(&s_dedup, &uid, port_time_ms(), CFG_SAME_UID_IGNORE_MS)) {
+        s_card = uid;
+        s_card_read_us = dt;
+        const event_t ev = { EV_CARD, 0u, 0u, port_time_ms() };
+        (void)eq_push(&s_events, &ev);
     }
 }
 

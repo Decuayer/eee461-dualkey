@@ -1,6 +1,6 @@
 # DualKey – project status
 
-Last update: **09.12.2026** (session 1, Step B code done). Demo window from **21.12** (12 days), final
+Last update: **09.12.2026** (session 1, Step C code done). Demo window from **21.12** (12 days), final
 report + code **31.12** (22 days). Spec: `docs/proposal/EEE461_Proposal_Cucu.pdf`.
 
 ## 1. Audit at session start (09.12, `main` @ cf3c848)
@@ -24,12 +24,12 @@ CI uses Arm GNU 14.2.Rel1 via `carlosperate/arm-none-eabi-gcc-action`. Not insta
 ## 2. Requirement coverage (what exists in code today)
 | Req | Module(s) | State |
 |---|---|---|
-| FR-1 card UID | devices/mfrc522 | not started (Step C) |
-| FR-2 keypad 10 ms scan, debounce | bsp tick_tim3, devices/keypad | **TIM3 100 Hz tick done** (T-3 probe); keypad in C |
+| FR-1 card UID | app/iso14443a, devices/mfrc522 | **done in code**: 4/7/10-byte UID, BCC + CRC_A, HLTA, 2 s filter; host-tested; range/time on bench |
+| FR-2 keypad 10 ms scan, debounce | bsp tick_tim3, devices/keypad, app/key_debounce | **done in code**: scan in tick, 2-sample debounce host-tested (T-2 model 160/160) |
 | FR-3 card + PIN | app/access_fsm, app/auth | not started (D) |
 | FR-4 servo + relock | bsp pwm_tim1, devices/servo | **TIM1 PWM done**; relock rule in FSM (D) |
 | FR-5 lockout | app/access_fsm | not started (D); constants in config.h |
-| FR-6 OLED, masked PIN | devices/ssd1306, font5x7, app/ui_display | not started (C) |
+| FR-6 OLED, masked PIN | devices/ssd1306, oled_fb, font5x7, app/ui_text | **done in code**: masked field built from the digit count only; screens per state in D |
 | FR-7 beeps, LEDs | bsp pwm_tim2, devices/buzzer, leds | **done**, burst lengths host-tested |
 | FR-8 flash users, CRC-32 | bsp flash_hw, crc_hw, app/user_store | **CRC unit + host reference done**; flash + store in D |
 | FR-9 enrolment | app/uart_cmd, access_fsm | not started (D); commands defined in protocol.md |
@@ -89,22 +89,41 @@ skeleton; proposal's v0.1 "bring-up" scope is completed by Step B below).
 - `docs/architecture.md` (decisions D1–D12), `docs/bringup/step-b-checklist.md` (B1–B16).
 - Sizes: hw-debug 8848 B flash, hw-release 8032 B, sim 8760 B; RAM 2464 B (incl. 2 KB stack).
 - Host tests: 7 binaries, all pass under ASan/UBSan; cppcheck clean; rules check OK.
-- CI on `develop` (Step A merge) was **red**: host tests failed on Ubuntu GCC 13
-  (`-Wconversion` on `uint8_t ^=` in protocol.c; clang/GCC 15 accept it). Fixed on
-  `feature/bsp` (553e0a0); `develop` stays red until that branch is merged. Firmware and
-  logger jobs were green.
+- CI on `develop` was red after the Step A merge (GCC 13 `-Wconversion` in protocol.c CRC-8).
+  Fixed by computing in `uint32_t` (f304b91, both branches); CI green on both branches.
+- **Merged** `feature/bsp` and `feature/logger-pin-mask` into `develop` (user's go,
+  CI green first), pushed; `develop` CI green (c2704af).
+
+## 3c. Done this session (Step C, local branches, not pushed / not merged)
+Stacked branches (each starts from the previous): `feature/keypad` → `feature/oled` → `feature/rfid`.
+- keypad: register-level 4×4 scan in the TIM3 tick (~22 µs), `app/key_debounce` (2 equal
+  scans accept, 2 empty release, no roll-over), host test incl. T-2 model; mutation-checked.
+- oled: Core/i2c1 (HAL 400 kHz + register-level bus recovery), SSD1306 page flush of changed
+  pages only (D12 blocking), own 5×7 font generated from glyph art (stale check in
+  check_rules), masked PIN field from the digit count only; host-tested.
+- rfid: Core/spi1 (HAL, SW NSS), MFRC522 register driver behind `port_pcd.h`,
+  `app/iso14443a` (REQA/anticoll/SELECT/cascade/HLTA, CRC_A, BCC) host-tested against a
+  simulated card (4/7/10-byte, BCC/CRC/collision/no-card errors), 2 s sliding UID filter.
+- Bring-up main: keys beep + masked field, card → beep + `CARD UID:xxxx` on OLED,
+  demo build prints `read_us` for T-1. Wokwi diagram: keypad, SSD1306, MFRC522 added.
+- `docs/bringup/step-c-checklist.md` (C1–C15). Decisions D13–D15 in architecture.md.
+- Sizes: hw-debug 16772 B flash, hw-release 14544 B; RAM 3712 B. Host tests 10/10.
 
 ## 4. Next (in order)
-1. User: run `docs/bringup/step-b-checklist.md` on the bench (and `sim-demo` in Wokwi).
-2. Merge `feature/logger-pin-mask` and `feature/bsp` into `develop` (after the user's OK).
-3. Step C (target 14.12): keypad scan + 2-sample debounce (host-tested), SSD1306 + 5×7 font
-   + masked PIN screen (decide D12 OLED DMA), MFRC522 UID read (4/7 byte).
+1. User: Step B + C bench checklists (`docs/bringup/step-b-checklist.md`, `step-c-checklist.md`).
+2. Push + merge `feature/keypad`, `feature/oled`, `feature/rfid` into `develop` (user's OK).
+3. Decide T-2 key logging (see blocked).
 4. Step D (18.12) FSM/auth/user_store/uart_cmd/supply_mon/logger, Step E (20.12) integration.
 
 ## 5. Blocked / needs the user
 - **Hardware bring-up of Steps A+B**: `docs/bringup/step-b-checklist.md` (B1–B16). Not done by Claude.
-- **Merge approval** for `feature/logger-pin-mask` and `feature/bsp` into `develop`.
-- First Wokwi run of `sim-demo` (unverified: HSE/PLL model, logic-analyzer pins, scenario controls).
+- **Push + merge approval** for `feature/keypad`, `feature/oled`, `feature/rfid`.
+- **T-2 needs key values in a log**, but NFR-8 forbids PIN digits on UART. Recommendation:
+  a separate test build (`-DDUALKEY_KEYLOG=ON`, never in release/demo) that logs
+  `$EVT,t,KEY,-,K<c>` and prints a `KEYLOG TEST BUILD` banner; T-2 evidence from that build.
+- First Wokwi run: `wokwi-cli` is not installed and `WOKWI_CLI_TOKEN` is not set here
+  (unverified: HSE/PLL model, I2C/SPI on the Blue Pill model, logic-analyzer pins,
+  scenario controls). Run `sim-demo` in the VS Code Wokwi extension or install the CLI.
 - Wokwi CLI token if automated simulation runs are wanted (VS Code extension works without).
 - st-flash or STM32CubeProgrammer CLI on the Mac (or flash from CubeIDE).
 
@@ -125,7 +144,12 @@ skeleton; proposal's v0.1 "bring-up" scope is completed by Step B below).
    (1250 counts of 1.25 kHz = 1.0 s). Same timing, notation only.
 4. **Directory name** `firmware/devices/` instead of `firmware/drivers/` for own device drivers:
    on the case-insensitive macOS file system `drivers/` and the vendored `Drivers/` are the same folder.
+5. **Max frame length** 128 B (the `ACK,LIST` reply with 20 users is 97 B; proposal only sized 48 B event frames).
 6. **Exit-button lock-out**: proposal says "30 ms software lock-out"; implemented as
    "first edge accepted at once, further edges ignored for 30 ms" (lowest NFR-2 latency).
 7. **ADC averaging**: "8-sample average" implemented as an 8-conversion burst every second.
-5. **Max frame length** 128 B (the `ACK,LIST` reply with 20 users is 97 B; proposal only sized 48 B event frames).
+8. **Keypad scan wording**: §7.4 "one row driven low per scan" implemented as all 4 rows per
+   10 ms scan, one at a time (otherwise a full scan takes 40 ms and FR-2's 20 ms debounce
+   is impossible).
+9. **OLED DMA** (§7.3 "on hardware it runs by DMA"): blocking transfer of changed pages
+   only (D12); timing budget unchanged (≤ 24 ms, typical 3 ms). DMA is on the §12 drop list.
