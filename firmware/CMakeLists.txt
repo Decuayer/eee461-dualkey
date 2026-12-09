@@ -79,6 +79,7 @@ set(DUALKEY_SOURCES
     bsp/clock.c
     bsp/crc_hw.c
     bsp/exti.c
+    bsp/flash_hw.c
     bsp/gpio.c
     bsp/irq_cm3.c
     bsp/iwdg.c
@@ -105,6 +106,7 @@ set(DUALKEY_SOURCES
     app/protocol.c
     app/supply_mon.c
     app/tx_queue.c
+    app/user_store.c
     app/ui_text.c
     startup/startup_stm32f103xb.s)
 
