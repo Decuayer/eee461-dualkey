@@ -21,6 +21,7 @@
 #include "protocol.h"
 #include "protocol_codes.h"
 #include "testpin.h"
+#include "ts_tim4.h"
 #include "usart1.h"
 
 #ifdef SIM_BUILD
@@ -44,6 +45,7 @@ int main(void)
 
     /* TODO(step B): servo_init_locked() goes HERE, as the very first peripheral
      * action after the clock (NFR-7: CCR1 = 600 before OLED/RFID init). */
+    ts_tim4_init();           /* time base for t_ms, lock-outs, latency stamps */
     afio_init();              /* SWJ_CFG = 010 before PB3/PB4 are touched */
     gpio_heartbeat_init();    /* also enables the GPIOA/B/C + AFIO clocks */
     testpin_init();

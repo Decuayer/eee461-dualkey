@@ -1,13 +1,13 @@
 /*
  * DualKey - time_base.c
  * Origin: own.
- * Purpose: Step A backend of port_time.h using the HAL SysTick counter (1 kHz).
- *          Replaced by the TIM4-based 32-bit time in Step B.
+ * Purpose: backend of port_time.h: milliseconds from the TIM4 32/64-bit time base
+ *          (bsp/ts_tim4.c), so $EVT t_ms and SW timers share the latency clock.
  */
-#include "main.h"
 #include "port_time.h"
+#include "ts_tim4.h"
 
 uint32_t port_time_ms(void)
 {
-    return HAL_GetTick();
+    return ts_now_ms();
 }
