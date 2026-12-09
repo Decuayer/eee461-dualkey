@@ -28,6 +28,7 @@ include_directories(${FW}/app ${FW}/ports ${FW}/bsp ${FW}/devices ${CMAKE_CURREN
 add_library(dualkey_app STATIC
     ${FW}/app/protocol.c
     ${FW}/app/event_queue.c
+    ${FW}/app/iso14443a.c
     ${FW}/app/key_debounce.c
     ${FW}/app/ui_text.c
     ${FW}/app/supply_mon.c
@@ -38,10 +39,11 @@ add_library(dualkey_app STATIC
 add_library(dualkey_fakes STATIC
     fakes/fake_irq.c
     fakes/fake_buzzer.c
+    fakes/fake_pcd.c
     ref/crc32_stm32_ref.c)
 
 enable_testing()
-foreach(t test_protocol test_event_queue test_ts_compose test_buzzer test_lockout test_supply_mon test_crc32 test_key_debounce test_oled)
+foreach(t test_protocol test_event_queue test_ts_compose test_buzzer test_lockout test_supply_mon test_crc32 test_key_debounce test_oled test_iso14443a)
   add_executable(${t} ${t}.c)
   target_link_libraries(${t} PRIVATE dualkey_app dualkey_fakes)
   add_test(NAME ${t} COMMAND ${t})

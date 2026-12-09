@@ -68,6 +68,7 @@ set_target_properties(stm32_hal PROPERTIES C_EXTENSIONS ON)
 set(DUALKEY_SOURCES
     Core/Src/i2c1.c
     Core/Src/main.c
+    Core/Src/spi1.c
     Core/Src/stm32f1xx_it.c
     Core/Src/stm32f1xx_hal_msp.c
     Core/Src/usart1.c
@@ -91,10 +92,12 @@ set(DUALKEY_SOURCES
     devices/font5x7.c
     devices/keypad.c
     devices/leds.c
+    devices/mfrc522.c
     devices/oled_fb.c
     devices/servo.c
     devices/ssd1306.c
     app/event_queue.c
+    app/iso14443a.c
     app/key_debounce.c
     app/protocol.c
     app/supply_mon.c

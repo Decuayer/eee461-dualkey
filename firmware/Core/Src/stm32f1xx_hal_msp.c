@@ -2,7 +2,7 @@
  * DualKey - stm32f1xx_hal_msp.c
  * Origin: own (structure follows STM32CubeMX-generated MSP code).
  * Purpose: HAL MSP callbacks: peripheral clocks and pin muxing for the
- *          HAL-initialised peripherals only (USART1, I2C1; SPI1 later).
+ *          HAL-initialised peripherals only (USART1, I2C1, SPI1).
  *          HAL_GPIO_Init is allowed ONLY here (CubeMX init boilerplate).
  *          The AFIO SWJ remap is NOT done here: it is register-level in bsp/afio.c.
  */
@@ -69,5 +69,37 @@ void HAL_I2C_MspDeInit(I2C_HandleTypeDef *hi2c)
     if (hi2c->Instance == I2C1) {
         __HAL_RCC_I2C1_CLK_DISABLE();
         HAL_GPIO_DeInit(GPIOB, GPIO_PIN_6 | GPIO_PIN_7);
+    }
+}
+
+void HAL_SPI_MspInit(SPI_HandleTypeDef *hspi)
+{
+    if (hspi->Instance == SPI1) {
+        GPIO_InitTypeDef gpio = { 0 };
+
+        __HAL_RCC_SPI1_CLK_ENABLE();
+        __HAL_RCC_GPIOA_CLK_ENABLE();
+
+        /* PA5 SCK, PA7 MOSI: alternate function push-pull (no remap) */
+        gpio.Pin = GPIO_PIN_5 | GPIO_PIN_7;
+        gpio.Mode = GPIO_MODE_AF_PP;
+        gpio.Speed = GPIO_SPEED_FREQ_HIGH;
+        HAL_GPIO_Init(GPIOA, &gpio);
+
+        /* PA6 MISO: input; pull-up keeps it defined when the reader is unplugged
+         * (reads then return 0xFF -> "no reader") */
+        gpio.Pin = GPIO_PIN_6;
+        gpio.Mode = GPIO_MODE_INPUT;
+        gpio.Pull = GPIO_PULLUP;
+        HAL_GPIO_Init(GPIOA, &gpio);
+        /* PA4 NSS: software NSS, configured register-level in Core/Src/spi1.c */
+    }
+}
+
+void HAL_SPI_MspDeInit(SPI_HandleTypeDef *hspi)
+{
+    if (hspi->Instance == SPI1) {
+        __HAL_RCC_SPI1_CLK_DISABLE();
+        HAL_GPIO_DeInit(GPIOA, GPIO_PIN_5 | GPIO_PIN_6 | GPIO_PIN_7);
     }
 }

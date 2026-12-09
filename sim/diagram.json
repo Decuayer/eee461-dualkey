@@ -92,6 +92,15 @@
       "attrs": {
         "i2cAddress": "0x3c"
       }
+    },
+    {
+      "type": "board-mfrc522",
+      "id": "rfid",
+      "top": -300,
+      "left": 300,
+      "attrs": {
+        "uid": "9A:3F:01:02"
+      }
     }
   ],
   "connections": [
@@ -308,6 +317,48 @@
     [
       "oled:GND",
       "bluepill:GND.1",
+      "black",
+      []
+    ],
+    [
+      "rfid:SDA",
+      "bluepill:A4",
+      "yellow",
+      []
+    ],
+    [
+      "rfid:SCK",
+      "bluepill:A5",
+      "green",
+      []
+    ],
+    [
+      "rfid:MOSI",
+      "bluepill:A7",
+      "blue",
+      []
+    ],
+    [
+      "rfid:MISO",
+      "bluepill:A6",
+      "violet",
+      []
+    ],
+    [
+      "rfid:RST",
+      "bluepill:B0",
+      "gray",
+      []
+    ],
+    [
+      "rfid:3.3V",
+      "bluepill:3V3.2",
+      "red",
+      []
+    ],
+    [
+      "rfid:GND",
+      "bluepill:GND.2",
       "black",
       []
     ]
