@@ -88,7 +88,11 @@ skeleton; proposal's v0.1 "bring-up" scope is completed by Step B below).
   exit button, door switch, potentiometer, LEDs, logic analyzer; scenario `step-b-bsp.yaml`.
 - `docs/architecture.md` (decisions D1–D12), `docs/bringup/step-b-checklist.md` (B1–B16).
 - Sizes: hw-debug 8848 B flash, hw-release 8032 B, sim 8760 B; RAM 2464 B (incl. 2 KB stack).
-- Host tests: 8 binaries, all pass under ASan/UBSan; cppcheck clean; rules check OK.
+- Host tests: 7 binaries, all pass under ASan/UBSan; cppcheck clean; rules check OK.
+- CI on `develop` (Step A merge) was **red**: host tests failed on Ubuntu GCC 13
+  (`-Wconversion` on `uint8_t ^=` in protocol.c; clang/GCC 15 accept it). Fixed on
+  `feature/bsp` (553e0a0); `develop` stays red until that branch is merged. Firmware and
+  logger jobs were green.
 
 ## 4. Next (in order)
 1. User: run `docs/bringup/step-b-checklist.md` on the bench (and `sim-demo` in Wokwi).
