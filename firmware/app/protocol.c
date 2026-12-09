@@ -15,7 +15,7 @@ uint8_t proto_crc8(const uint8_t *data, size_t len, uint8_t init)
 {
     uint8_t crc = init;
     for (size_t i = 0u; i < len; i++) {
-        crc ^= data[i];
+        crc = (uint8_t)(crc ^ data[i]);   /* explicit: GCC 13 -Wconversion */
         for (uint8_t b = 0u; b < 8u; b++) {
             crc = ((crc & 0x80u) != 0u) ? (uint8_t)((uint8_t)(crc << 1) ^ 0x07u)
                                         : (uint8_t)(crc << 1);
