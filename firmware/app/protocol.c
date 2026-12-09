@@ -13,15 +13,17 @@ static const char HEX_UC[16] = { '0', '1', '2', '3', '4', '5', '6', '7',
 
 uint8_t proto_crc8(const uint8_t *data, size_t len, uint8_t init)
 {
-    uint8_t crc = init;
+    /* Work in uint32_t, mask to 8 bits: no narrowing inside the loop, so every
+     * GCC/clang version is quiet under -Wconversion (GCC 13 flagged ?: on uint8_t). */
+    uint32_t crc = init;
     for (size_t i = 0u; i < len; i++) {
         crc ^= data[i];
-        for (uint8_t b = 0u; b < 8u; b++) {
-            crc = ((crc & 0x80u) != 0u) ? (uint8_t)((uint8_t)(crc << 1) ^ 0x07u)
-                                        : (uint8_t)(crc << 1);
+        for (unsigned b = 0u; b < 8u; b++) {
+            crc = ((crc & 0x80u) != 0u) ? ((crc << 1) ^ 0x07u) : (crc << 1);
+            crc &= 0xFFu;
         }
     }
-    return crc;
+    return (uint8_t)crc;
 }
 
 /* ---- small bounded string helpers --------------------------------------- */
