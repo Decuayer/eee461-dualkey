@@ -87,9 +87,11 @@ set(DUALKEY_SOURCES
     bsp/tick_tim3.c
     bsp/ts_tim4.c
     devices/buzzer.c
+    devices/keypad.c
     devices/leds.c
     devices/servo.c
     app/event_queue.c
+    app/key_debounce.c
     app/protocol.c
     app/supply_mon.c
     startup/startup_stm32f103xb.s)

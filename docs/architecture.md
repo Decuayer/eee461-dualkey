@@ -28,7 +28,7 @@ Complements proposal §7. Updated as modules land; every decision has a reason.
 |---|---|---|---|
 | SysTick | 0 | HAL tick | – |
 | EXTI0 exit | 1 | lock-out filter, push `EV_EXIT` | block, touch the servo |
-| TIM3 tick | 2 | PB3 probe, heartbeat, buzzer sequencer (keypad scan in Step C) | long work |
+| TIM3 tick | 2 | PB3 probe, keypad scan (~22 µs), buzzer sequencer, heartbeat | long work |
 | EXTI1 door | 3 | push `EV_DOOR` on level change | – |
 | USART1 | 4 | RX bytes into line buffer (Step D) | parse |
 | DMA1 Ch4/Ch6 | 5/6 | TX complete (Step D/E) | – |
@@ -51,6 +51,7 @@ in a short critical section that **restores** PRIMASK (`port_irq_save/restore`).
 | D9 | HAL sources for forbidden modules (TIM, ADC, IWDG, CRC, FLASH, EXTI, PWR) not vendored; `tools/check_rules.sh` greps for calls | proposal §5.2 register-level rule enforced by the build and CI |
 | D10 | One PB3 probe, use selected at build time (`-DDUALKEY_TESTPIN=T3\|T7\|T15\|NONE`) | T-3, T-7 and T-15 need the same pin; unused probes cost nothing |
 | D11 | IWDG started before the rest of init | an init hang (e.g. I2C, RFID) also recovers |
+| D13 | Keypad: all 4 rows scanned every 10 ms tick (one row low at a time, 5 µs settle); press accepted after 2 equal scans, release after 2 empty scans; no roll-over; multi-key ignored | proposal 7.4 "one row driven low per scan" read as "per row step": scanning one row per tick would make a full scan 40 ms and contradict the 20 ms debounce of FR-2 |
 | D12 | OLED DMA (I2C1 + DMA1 Ch6) | **open** – decide in Step C after reading errata ES096 §2.13 (I2C); fallback: blocking HAL transfer (proposal already budgets 24 ms blocking) |
 
 ## 5. Known limitations / to verify

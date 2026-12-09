@@ -19,6 +19,7 @@
 #include "exti.h"
 #include "gpio.h"
 #include "iwdg.h"
+#include "keypad.h"
 #include "leds.h"
 #include "port_crc32.h"
 #include "port_reset.h"
@@ -82,6 +83,7 @@ int main(void)
     buzzer_init();
     eq_init(&s_events);
     exti_init(&s_events);
+    keypad_init(&s_events);
     tick_tim3_init(on_tick_10ms);
     usart1_init();
 
@@ -164,6 +166,11 @@ static void handle_event(const event_t *ev)
         s_relock_at_ms = port_time_ms() + CFG_RELOCK_MS;
         log_evt(EVT_EXIT, EVT_ID_NONE, RES_OK);
         break;
+    case EV_KEY:
+        /* Step C bring-up: beep only. The key value is a PIN digit and is never
+         * logged (NFR-8); the FSM consumes it in Step D. */
+        buzzer_play(BUZ_KEY);
+        break;
     case EV_DOOR:
         log_evt(EVT_DOOR, EVT_ID_NONE, (ev->arg != 0u) ? RES_OPEN : RES_CLOSED);
         break;
@@ -175,6 +182,7 @@ static void handle_event(const event_t *ev)
 /* TIM3 ISR context, every 10 ms (NVIC prio 2). Keep short. */
 static void on_tick_10ms(void)
 {
+    keypad_scan_10ms();                      /* ~22 us, FR-2 */
     buzzer_tick_10ms();
     s_beat_div++;
     if (s_beat_div >= 50u) {                 /* 500 ms -> 1 Hz heartbeat */
