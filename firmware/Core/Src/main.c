@@ -11,6 +11,7 @@
 #include "main.h"
 
 #include "afio.h"
+#include "buzzer.h"
 #include "clock.h"
 #include "config.h"
 #include "gpio.h"
@@ -19,6 +20,7 @@
 #include "port_time.h"
 #include "port_uart.h"
 #include "protocol.h"
+#include "pwm_tim2.h"
 #include "protocol_codes.h"
 #include "servo.h"
 #include "testpin.h"
@@ -57,6 +59,8 @@ int main(void)
     testpin_init();
     leds_init();
     led_red(true);            /* locked */
+    pwm_tim2_init();
+    buzzer_init();
     tick_tim3_init(on_tick_10ms);
     usart1_init();
 
@@ -82,6 +86,7 @@ int main(void)
 /* TIM3 ISR context, every 10 ms (NVIC prio 2). Keep short. */
 static void on_tick_10ms(void)
 {
+    buzzer_tick_10ms();
     s_beat_div++;
     if (s_beat_div >= 50u) {                 /* 500 ms -> 1 Hz heartbeat */
         s_beat_div = 0u;

@@ -22,18 +22,20 @@ if(DUALKEY_SANITIZE)
   add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all)
   add_link_options(-fsanitize=address,undefined)
 endif()
-include_directories(${FW}/app ${FW}/ports ${FW}/bsp ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/fakes)
+include_directories(${FW}/app ${FW}/ports ${FW}/bsp ${FW}/devices ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/fakes)
 
 # app/ code under test, compiled once
 add_library(dualkey_app STATIC
     ${FW}/app/protocol.c
-    ${FW}/app/event_queue.c)
+    ${FW}/app/event_queue.c
+    ${FW}/devices/buzzer.c)
 
 add_library(dualkey_fakes STATIC
-    fakes/fake_irq.c)
+    fakes/fake_irq.c
+    fakes/fake_buzzer.c)
 
 enable_testing()
-foreach(t test_protocol test_event_queue test_ts_compose)
+foreach(t test_protocol test_event_queue test_ts_compose test_buzzer)
   add_executable(${t} ${t}.c)
   target_link_libraries(${t} PRIVATE dualkey_app dualkey_fakes)
   add_test(NAME ${t} COMMAND ${t})
