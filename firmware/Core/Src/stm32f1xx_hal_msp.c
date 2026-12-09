@@ -87,10 +87,19 @@ void HAL_SPI_MspInit(SPI_HandleTypeDef *hspi)
         HAL_GPIO_Init(GPIOA, &gpio);
 
         /* PA6 MISO: input; pull-up keeps it defined when the reader is unplugged
-         * (reads then return 0xFF -> "no reader") */
+         * (reads then return 0xFF -> "no reader"). RM0008 table 25: master MISO =
+         * input floating / input pull-up.
+         * SIM_BUILD: Wokwi routes the pin to SPI1's receiver only in AF mode (seen in
+         * its VCD: the MFRC522 drove 0x92 on MISO while DR read 0x00 with the pin as
+         * input). AF push-pull is NOT used on hardware: it could drive against the
+         * reader's MISO. Documented in docs/architecture.md D1. */
         gpio.Pin = GPIO_PIN_6;
+#ifdef SIM_BUILD
+        gpio.Mode = GPIO_MODE_AF_PP;
+#else
         gpio.Mode = GPIO_MODE_INPUT;
         gpio.Pull = GPIO_PULLUP;
+#endif
         HAL_GPIO_Init(GPIOA, &gpio);
         /* PA4 NSS: software NSS, configured register-level in Core/Src/spi1.c */
     }
