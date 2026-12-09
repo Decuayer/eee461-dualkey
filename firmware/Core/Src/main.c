@@ -310,6 +310,7 @@ static void show_pin_field(void)
 static void on_tick_10ms(void)
 {
     keypad_scan_10ms();                      /* ~22 us, FR-2 */
+    exti_tick_10ms();                        /* exit button release check */
     buzzer_tick_10ms();
     s_beat_div++;
     if (s_beat_div >= 50u) {                 /* 500 ms -> 1 Hz heartbeat */
