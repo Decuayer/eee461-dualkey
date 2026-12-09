@@ -125,3 +125,26 @@ def parse_line(line: str) -> Frame:
     elif kind == "EVT" and fr.t_ms is None:
         fr.error = "EVT t_ms is not a number"
     return fr
+
+
+# NFR-8 / T-21: the operator types "$CMD,ADD,<uid>,<pin>" in interactive mode.
+# The PIN must never reach raw.log, frames.csv or the console, in either
+# direction (a loop-back port or a misbehaving board could echo it).
+PIN_MASK = "****"
+_ADD_PIN_RE = re.compile(r"^(\s*\$?CMD,ADD,[^,*]*,)[^,*\r\n]*")
+
+
+def mask_secrets(fr: Frame) -> Frame:
+    """Return a copy of fr with the PIN of a CMD,ADD frame replaced by ****.
+
+    The CRC fields are kept from the original frame, so crc_ok still says
+    whether the frame on the wire was valid. Other frames are returned as is.
+    """
+    raw = _ADD_PIN_RE.sub(lambda m: m.group(1) + PIN_MASK, fr.raw)
+    if raw == fr.raw:
+        return fr
+    fields = list(fr.fields)
+    if fr.kind == "CMD" and len(fields) >= 3 and fields[0] == "ADD":
+        fields[2] = PIN_MASK
+    return Frame(raw=raw, kind=fr.kind, fields=fields, crc_rx=fr.crc_rx,
+                 crc_calc=fr.crc_calc, error=fr.error)
