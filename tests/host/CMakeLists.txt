@@ -35,7 +35,7 @@ add_library(dualkey_fakes STATIC
     fakes/fake_buzzer.c)
 
 enable_testing()
-foreach(t test_protocol test_event_queue test_ts_compose test_buzzer)
+foreach(t test_protocol test_event_queue test_ts_compose test_buzzer test_lockout)
   add_executable(${t} ${t}.c)
   target_link_libraries(${t} PRIVATE dualkey_app dualkey_fakes)
   add_test(NAME ${t} COMMAND ${t})

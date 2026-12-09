@@ -14,6 +14,8 @@
 #include "buzzer.h"
 #include "clock.h"
 #include "config.h"
+#include "event_queue.h"
+#include "exti.h"
 #include "gpio.h"
 #include "leds.h"
 #include "port_reset.h"
@@ -37,7 +39,16 @@
 static void SystemClock_Config(void);
 static void on_tick_10ms(void);
 
+static void log_evt(const char *code, const char *id, const char *result);
+static void handle_event(const event_t *ev);
+
 static volatile uint8_t s_beat_div;
+static event_queue_t s_events;
+
+/* Step B bring-up behaviour (replaced by app/access_fsm in Step D):
+ * exit button -> unlock, relock 5 s later; door edges are logged. */
+static bool s_unlocked;
+static uint32_t s_relock_at_ms;
 
 int main(void)
 {
@@ -61,6 +72,8 @@ int main(void)
     led_red(true);            /* locked */
     pwm_tim2_init();
     buzzer_init();
+    eq_init(&s_events);
+    exti_init(&s_events);
     tick_tim3_init(on_tick_10ms);
     usart1_init();
 
@@ -79,7 +92,45 @@ int main(void)
          * TODO(step D): (4) start DMA for pending log frames
          * TODO(step D): (5) every 1 s read ADC
          * TODO(step B): (6) refresh IWDG                                   */
+        event_t ev;
+        while (eq_pop(&s_events, &ev)) {
+            handle_event(&ev);
+        }
+        if (s_unlocked && ((int32_t)(port_time_ms() - s_relock_at_ms) >= 0)) {
+            s_unlocked = false;
+            servo_lock();
+            led_green(false);
+            led_red(true);
+            log_evt(EVT_RELOCK, EVT_ID_NONE, RES_OK);
+        }
         __WFI();                              /* (7) sleep until the next interrupt */
+    }
+}
+
+static void log_evt(const char *code, const char *id, const char *result)
+{
+    char frame[PROTO_MAX_LINE];
+    const size_t n = proto_build_evt(frame, sizeof frame, port_time_ms(), code, id, result);
+    port_uart_write(frame, n);
+}
+
+static void handle_event(const event_t *ev)
+{
+    switch ((event_type_t)ev->type) {
+    case EV_EXIT:
+        servo_unlock();
+        led_red(false);
+        led_green(true);
+        buzzer_play(BUZ_GRANT);
+        s_unlocked = true;
+        s_relock_at_ms = port_time_ms() + CFG_RELOCK_MS;
+        log_evt(EVT_EXIT, EVT_ID_NONE, RES_OK);
+        break;
+    case EV_DOOR:
+        log_evt(EVT_DOOR, EVT_ID_NONE, (ev->arg != 0u) ? RES_OPEN : RES_CLOSED);
+        break;
+    default:
+        break;
     }
 }
 

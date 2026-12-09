@@ -74,6 +74,7 @@ set(DUALKEY_SOURCES
     Core/Src/crt_min.c
     bsp/afio.c
     bsp/clock.c
+    bsp/exti.c
     bsp/gpio.c
     bsp/irq_cm3.c
     bsp/pwm_tim1.c
