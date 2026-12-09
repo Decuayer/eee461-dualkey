@@ -18,6 +18,7 @@
 #include "event_queue.h"
 #include "exti.h"
 #include "gpio.h"
+#include "iwdg.h"
 #include "leds.h"
 #include "port_crc32.h"
 #include "port_reset.h"
@@ -69,6 +70,7 @@ int main(void)
     servo_init_locked();      /* NFR-7: first peripheral action after the clock:
                                * CCR1 = 600 us, PA8 connected at a period start
                                * (<= 20 ms), long before OLED/RFID init. */
+    iwdg_init();              /* 1.0 s; from here on a hang (even in init) resets */
     ts_tim4_init();           /* time base for t_ms, lock-outs, latency stamps */
     afio_init();
     s_adc_ok = adc1_init();   /* ADCPRE /6, calibration (bounded wait) */              /* SWJ_CFG = 010 before PB3/PB4 are touched */
@@ -110,8 +112,8 @@ int main(void)
          * TODO(step C): (2) every 100 ms poll MFRC522
          * TODO(step C): (3) redraw changed OLED pages
          * TODO(step D): (4) start DMA for pending log frames
-         * TODO(step D): (5) every 1 s read ADC
-         * TODO(step B): (6) refresh IWDG                                   */
+         * (5) ADC every 1 s and (6) IWDG refresh: below
+         */
         event_t ev;
         while (eq_pop(&s_events, &ev)) {
             handle_event(&ev);
@@ -138,6 +140,7 @@ int main(void)
             led_red(true);
             log_evt(EVT_RELOCK, EVT_ID_NONE, RES_OK);
         }
+        iwdg_refresh();                       /* (6) */
         __WFI();                              /* (7) sleep until the next interrupt */
     }
 }

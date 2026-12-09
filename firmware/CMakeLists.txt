@@ -79,6 +79,7 @@ set(DUALKEY_SOURCES
     bsp/exti.c
     bsp/gpio.c
     bsp/irq_cm3.c
+    bsp/iwdg.c
     bsp/pwm_tim1.c
     bsp/pwm_tim2.c
     bsp/reset_cause.c
