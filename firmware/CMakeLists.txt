@@ -66,6 +66,7 @@ set_target_properties(stm32_hal PROPERTIES C_EXTENSIONS ON)
 # Own code: strict warnings, warnings are errors.
 # ---------------------------------------------------------------------------
 set(DUALKEY_SOURCES
+    Core/Src/i2c1.c
     Core/Src/main.c
     Core/Src/stm32f1xx_it.c
     Core/Src/stm32f1xx_hal_msp.c
@@ -87,13 +88,17 @@ set(DUALKEY_SOURCES
     bsp/tick_tim3.c
     bsp/ts_tim4.c
     devices/buzzer.c
+    devices/font5x7.c
     devices/keypad.c
     devices/leds.c
+    devices/oled_fb.c
     devices/servo.c
+    devices/ssd1306.c
     app/event_queue.c
     app/key_debounce.c
     app/protocol.c
     app/supply_mon.c
+    app/ui_text.c
     startup/startup_stm32f103xb.s)
 
 add_executable(dualkey ${DUALKEY_SOURCES})

@@ -51,8 +51,9 @@ in a short critical section that **restores** PRIMASK (`port_irq_save/restore`).
 | D9 | HAL sources for forbidden modules (TIM, ADC, IWDG, CRC, FLASH, EXTI, PWR) not vendored; `tools/check_rules.sh` greps for calls | proposal §5.2 register-level rule enforced by the build and CI |
 | D10 | One PB3 probe, use selected at build time (`-DDUALKEY_TESTPIN=T3\|T7\|T15\|NONE`) | T-3, T-7 and T-15 need the same pin; unused probes cost nothing |
 | D11 | IWDG started before the rest of init | an init hang (e.g. I2C, RFID) also recovers |
+| D14 | Font: own 5×7 glyph art in `tools/font/font5x7.txt`, converted by `gen_font5x7.py`; `check_rules.sh` fails if the C table is stale | font must be own work (proposal 5.2); readable art is reviewable, the table is not |
 | D13 | Keypad: all 4 rows scanned every 10 ms tick (one row low at a time, 5 µs settle); press accepted after 2 equal scans, release after 2 empty scans; no roll-over; multi-key ignored | proposal 7.4 "one row driven low per scan" read as "per row step": scanning one row per tick would make a full scan 40 ms and contradict the 20 ms debounce of FR-2 |
-| D12 | OLED DMA (I2C1 + DMA1 Ch6) | **open** – decide in Step C after reading errata ES096 §2.13 (I2C); fallback: blocking HAL transfer (proposal already budgets 24 ms blocking) |
+| D12 | OLED: blocking HAL I2C transfer on hardware **and** sim, only pages whose bytes changed (frame buffer diff), flushed from the main loop after the events are handled | a key press changes 1 page (3 ms), worst case full frame 24 ms = proposal 7.3 budget; keeps the I2C1 BUSY errata (ES096 2.13.7) away from a DMA state machine. DMA (proposal "on hardware by DMA") is first on the drop list (§12) and would only shorten a loop pass that already meets NFR-1 |
 
 ## 5. Known limitations / to verify
 - Wokwi Blue Pill HSE/PLL modelling is not documented; if `clock_verify()` fails in the

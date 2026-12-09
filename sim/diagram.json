@@ -83,6 +83,15 @@
       "top": -420,
       "left": -260,
       "attrs": {}
+    },
+    {
+      "type": "board-ssd1306",
+      "id": "oled",
+      "top": -300,
+      "left": 60,
+      "attrs": {
+        "i2cAddress": "0x3c"
+      }
     }
   ],
   "connections": [
@@ -276,6 +285,30 @@
       "keypad:C4",
       "bluepill:B11",
       "brown",
+      []
+    ],
+    [
+      "oled:CLK",
+      "bluepill:B6",
+      "cyan",
+      []
+    ],
+    [
+      "oled:DATA",
+      "bluepill:B7",
+      "magenta",
+      []
+    ],
+    [
+      "oled:VIN",
+      "bluepill:3V3.2",
+      "red",
+      []
+    ],
+    [
+      "oled:GND",
+      "bluepill:GND.1",
+      "black",
       []
     ]
   ],

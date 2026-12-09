@@ -18,6 +18,7 @@
 #include "event_queue.h"
 #include "exti.h"
 #include "gpio.h"
+#include "i2c1.h"
 #include "iwdg.h"
 #include "keypad.h"
 #include "leds.h"
@@ -29,7 +30,9 @@
 #include "pwm_tim2.h"
 #include "protocol_codes.h"
 #include "servo.h"
+#include "ssd1306.h"
 #include "supply_mon.h"
+#include "ui_text.h"
 #include "testpin.h"
 #include "tick_tim3.h"
 #include "ts_tim4.h"
@@ -56,6 +59,13 @@ static bool s_unlocked;
 static bool s_adc_ok;
 static uint32_t s_supply_mv;
 static uint32_t s_relock_at_ms;
+
+/* OLED: 1 KB frame buffer, flushed from the main loop only (never from an ISR). */
+static oled_fb_t s_fb;
+static bool s_oled_ok;
+static uint8_t s_pin_n;            /* bring-up: COUNT of digits typed, never the digits */
+
+static void show_pin_field(void);
 
 int main(void)
 {
@@ -95,6 +105,19 @@ int main(void)
                                      EVT_ID_NONE, proto_reset_cause_str(reset_cause));
     port_uart_write(frame, n);
 
+    s_oled_ok = i2c1_init() && ssd1306_init(&s_fb);   /* ~25 ms, bounded by timeouts */
+    if (s_oled_ok) {
+        (void)fb_line(&s_fb, 0u, 2u, FB_ALIGN_CENTER, "DUALKEY");
+        (void)fb_line(&s_fb, 3u, 1u, FB_ALIGN_CENTER, "READY");
+        show_pin_field();
+    }
+#ifdef DUALKEY_DEMO_BSP
+    if (!s_oled_ok) {
+        static const char no_oled[] = "OLED not found\r\n";
+        port_uart_write(no_oled, sizeof no_oled - 1u);
+    }
+#endif
+
 #ifdef DUALKEY_DEMO_BSP
     {   /* Step B demo: CRC unit self-test against the host reference vector */
         static const uint32_t w = 0x12345678u;
@@ -112,7 +135,7 @@ int main(void)
     for (;;) {
         /* TODO(step D): (1) drain event queue -> access FSM
          * TODO(step C): (2) every 100 ms poll MFRC522
-         * TODO(step C): (3) redraw changed OLED pages
+         * (3) OLED: changed pages are flushed below
          * TODO(step D): (4) start DMA for pending log frames
          * (5) ADC every 1 s and (6) IWDG refresh: below
          */
@@ -125,6 +148,11 @@ int main(void)
             uint16_t raw = 0u;
             if (adc1_read_avg(8u, &raw)) {
                 s_supply_mv = supply_raw_to_mv(raw);
+                if (s_oled_ok) {
+                    char v[24] = "5V ";
+                    (void)proto_format_volts(&v[3], sizeof v - 3u, s_supply_mv);
+                    (void)fb_line(&s_fb, 7u, 1u, FB_ALIGN_LEFT, v);
+                }
 #ifdef DUALKEY_DEMO_BSP
                 char line[40] = "5V ";
                 size_t k = 3u;
@@ -141,6 +169,9 @@ int main(void)
             led_green(false);
             led_red(true);
             log_evt(EVT_RELOCK, EVT_ID_NONE, RES_OK);
+        }
+        if (s_oled_ok && (s_fb.dirty != 0u)) {   /* (3) changed pages only, <= 24 ms */
+            (void)ssd1306_flush(&s_fb);
         }
         iwdg_refresh();                       /* (6) */
         __WFI();                              /* (7) sleep until the next interrupt */
@@ -167,15 +198,32 @@ static void handle_event(const event_t *ev)
         log_evt(EVT_EXIT, EVT_ID_NONE, RES_OK);
         break;
     case EV_KEY:
-        /* Step C bring-up: beep only. The key value is a PIN digit and is never
-         * logged (NFR-8); the FSM consumes it in Step D. */
+        /* Step C bring-up: beep and a masked PIN field. The key value is a PIN digit:
+         * never logged or shown (NFR-8); the FSM consumes it in Step D. */
         buzzer_play(BUZ_KEY);
+        if ((ev->arg == (uint8_t)'*') || (ev->arg == (uint8_t)'#')) {
+            s_pin_n = 0u;
+        } else if ((ev->arg >= (uint8_t)'0') && (ev->arg <= (uint8_t)'9')) {
+            s_pin_n = (s_pin_n >= CFG_PIN_DIGITS) ? 1u : (uint8_t)(s_pin_n + 1u);
+        } else {
+            /* A..D: admin keys, ignored in bring-up */
+        }
+        show_pin_field();
         break;
     case EV_DOOR:
         log_evt(EVT_DOOR, EVT_ID_NONE, (ev->arg != 0u) ? RES_OPEN : RES_CLOSED);
         break;
     default:
         break;
+    }
+}
+
+static void show_pin_field(void)
+{
+    if (s_oled_ok) {
+        char f[16];
+        (void)ui_pin_field(f, sizeof f, s_pin_n, (uint8_t)CFG_PIN_DIGITS);
+        (void)fb_line(&s_fb, 5u, 1u, FB_ALIGN_CENTER, f);
     }
 }
 
