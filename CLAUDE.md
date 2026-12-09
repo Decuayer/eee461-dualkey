@@ -78,7 +78,7 @@ RAM-backed user store. Everything else is the same code path.
 
 ## Commands
 ```
-# firmware (Arm GNU toolchain on PATH)
+# firmware (Arm GNU toolchain on PATH: export PATH="$HOME/.local/xpack/xpack-arm-none-eabi-gcc-15.2.1-1.1/bin:$PATH")
 cd firmware && cmake --preset hw-debug && cmake --build --preset hw-debug   # also hw-release, sim
 # host tests
 cmake -S tests/host -B build/host -G Ninja && cmake --build build/host && ctest --test-dir build/host --output-on-failure

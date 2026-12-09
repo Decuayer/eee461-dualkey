@@ -66,6 +66,7 @@ set(DUALKEY_SOURCES
     Core/Src/stm32f1xx_hal_msp.c
     Core/Src/usart1.c
     Core/Src/time_base.c
+    Core/Src/crt_min.c
     bsp/clock.c
     bsp/gpio.c
     bsp/irq_cm3.c
@@ -91,7 +92,7 @@ set_source_files_properties(startup/startup_stm32f103xb.s PROPERTIES
 target_link_options(dualkey PRIVATE
     ${MCU_FLAGS}
     -T${LINKER_SCRIPT}
-    --specs=nano.specs --specs=nosys.specs
+    --specs=nano.specs -nostartfiles   # entry = Reset_Handler; see Core/Src/crt_min.c
     -Wl,--gc-sections
     -Wl,-Map=$<TARGET_FILE_DIR:dualkey>/dualkey.map,--cref
     -Wl,--print-memory-usage

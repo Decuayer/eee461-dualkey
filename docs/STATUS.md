@@ -16,10 +16,10 @@ report + code **31.12** (22 days). Spec: `docs/proposal/EEE461_Proposal_Cucu.pdf
 
 Toolchain on the dev Mac at start: only Apple clang, make 3.81, python 3.14, gh.
 Installed this session (with the user's OK): cmake, ninja, cppcheck (Homebrew),
-pytest + pyserial (pip --user). **Arm GNU toolchain: NOT installed yet** – the Homebrew
-`gcc-arm-embedded` cask was abandoned (very slow download, .pkg needs sudo); the xPack
-15.2.1-1.1 archive is downloaded and SHA-256 verified, but extracting it was blocked by
-Claude Code's auto-mode permission check and waits for the user. Not installed: st-flash / STM32CubeProgrammer, wokwi-cli (needs `WOKWI_CLI_TOKEN`).
+pytest + pyserial (pip --user), Arm GNU toolchain **xPack 15.2.1-1.1** in
+`~/.local/xpack/xpack-arm-none-eabi-gcc-15.2.1-1.1/bin` (SHA-256 verified, extracted by the
+user; add it to PATH). The Homebrew `gcc-arm-embedded` cask was abandoned (slow, .pkg needs sudo).
+CI uses Arm GNU 14.2.Rel1 via `carlosperate/arm-none-eabi-gcc-action`. Not installed: st-flash / STM32CubeProgrammer, wokwi-cli (needs `WOKWI_CLI_TOKEN`).
 
 ## 2. Requirement coverage (what exists in code today)
 | Req | Module(s) | State |
@@ -61,6 +61,19 @@ Claude Code's auto-mode permission check and waits for the user. Not installed: 
 - Logger: `fake_dualkey.py` + README assumption A3 updated to the real event code set.
 - Wokwi: `sim/diagram.json` (Blue Pill + serial monitor on A9/A10), `wokwi.toml`, Step A scenario.
 
+Build results (GCC 15.2.1, zero warnings, all three presets):
+| preset | flash (.text+.data) | RAM (.data+.bss+2 KB stack) |
+|---|---|---|
+| hw-debug (-Og) | 5308 B | 2136 B |
+| hw-release (-Os) | 4708 B | 2136 B |
+| sim (-Og) | 5312 B | 2136 B |
+Verified: vector table at 0x08000000, image ends at 0x080014B0 (pages 62/63 untouched),
+only RCC/CORTEX/GPIO-init/UART HAL symbols in the image, `-Werror` and the size gate
+both fail the build when violated (mutation-tested). Linked with `-nostartfiles` and
+without `nosys.specs`: newlib's crt0 pulled in exit() and file-I/O stubs; entry is
+Reset_Handler, `_init/_fini` are empty (`Core/Src/crt_min.c`), so any printf/file I/O
+now fails to link.
+
 ## 4. Next (in order)
 1. Step B – register-level BSP (target was 11.12): AFIO remap, GPIO (LEDs, PB3 test pin),
    TIM3 tick, TIM4 32-bit µs time (overflow race), TIM1 servo locked at boot, TIM2 buzzer,
@@ -69,8 +82,6 @@ Claude Code's auto-mode permission check and waits for the user. Not installed: 
 3. Step C drivers (14.12), Step D application (18.12), Step E hardware integration (20.12).
 
 ## 5. Blocked / needs the user
-- **Arm toolchain install** (see §1). Until then the firmware cross-build (hw + sim, size
-  check) has NOT been run; only host tests, rule checks, cppcheck and logger tests ran.
 - **Hardware bring-up of Step A**: flash `firmware/build/hw-debug/dualkey.elf`, check banner + BOOT
   frame in the logger (checklist in the session summary). Not done by Claude.
 - Wokwi CLI token if automated simulation runs are wanted (VS Code extension works without).
