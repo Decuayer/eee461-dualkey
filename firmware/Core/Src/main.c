@@ -234,6 +234,12 @@ static void handle_event(const event_t *ev)
         /* Step C bring-up: beep and a masked PIN field. The key value is a PIN digit:
          * never logged or shown (NFR-8); the FSM consumes it in Step D. */
         buzzer_play(BUZ_KEY);
+#ifdef DUALKEY_DEMO_BSP
+        {
+            static const char k[] = "KEY\r\n";   /* that a key came, never which */
+            (void)port_uart_write(k, sizeof k - 1u);
+        }
+#endif
         if ((ev->arg == (uint8_t)'*') || (ev->arg == (uint8_t)'#')) {
             s_pin_n = 0u;
         } else if ((ev->arg >= (uint8_t)'0') && (ev->arg <= (uint8_t)'9')) {
