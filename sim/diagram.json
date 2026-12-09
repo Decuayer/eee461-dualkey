@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "author": "DualKey (EEE 461)",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-stm32-bluepill", "id": "bluepill", "top": 0, "left": 0, "attrs": {} }
+  ],
+  "connections": [
+    [ "$serialMonitor:RX", "bluepill:A9", "", [] ],
+    [ "$serialMonitor:TX", "bluepill:A10", "", [] ]
+  ],
+  "serialMonitor": { "display": "terminal", "newline": "crlf" },
+  "dependencies": {}
+}

@@ -1,0 +1,7 @@
+# DualKey - Wokwi project config. Build the firmware first:
+#   cd firmware && cmake --preset sim && cmake --build --preset sim
+# Paths are relative to this file (forward slashes only).
+[wokwi]
+version = 1
+firmware = '../firmware/build/sim/dualkey.hex'
+elf = '../firmware/build/sim/dualkey.elf'

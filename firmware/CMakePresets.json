@@ -1,0 +1,36 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 22, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "toolchainFile": "${sourceDir}/cmake/arm-none-eabi.cmake",
+      "binaryDir": "${sourceDir}/build/${presetName}"
+    },
+    {
+      "name": "hw-debug",
+      "inherits": "base",
+      "displayName": "Hardware, debug (-Og, DUALKEY_DEBUG)",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "DUALKEY_SIM": "OFF" }
+    },
+    {
+      "name": "hw-release",
+      "inherits": "base",
+      "displayName": "Hardware, release (-Os)",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "DUALKEY_SIM": "OFF" }
+    },
+    {
+      "name": "sim",
+      "inherits": "base",
+      "displayName": "Wokwi simulation (SIM_BUILD, debug)",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "DUALKEY_SIM": "ON" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "hw-debug", "configurePreset": "hw-debug" },
+    { "name": "hw-release", "configurePreset": "hw-release" },
+    { "name": "sim", "configurePreset": "sim" }
+  ]
+}

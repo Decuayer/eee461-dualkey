@@ -1,0 +1,65 @@
+# DualKey CI: ARM build (hw + sim, -Werror, NFR-9 size check), host unit tests,
+# rule checks, cppcheck and the logger pytest suite.
+name: ci
+
+on:
+  push:
+    branches: [main, develop, "feature/**"]
+  pull_request:
+
+jobs:
+  firmware:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        preset: [hw-debug, hw-release, sim]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Arm GNU toolchain, CMake, Ninja
+        uses: carlosperate/arm-none-eabi-gcc-action@v1
+        with:
+          release: "14.2.Rel1"
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }}
+        working-directory: firmware
+      - name: Build (zero warnings, size budget)
+        run: cmake --build --preset ${{ matrix.preset }}
+        working-directory: firmware
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dualkey-${{ matrix.preset }}
+          path: |
+            firmware/build/${{ matrix.preset }}/dualkey.elf
+            firmware/build/${{ matrix.preset }}/dualkey.bin
+            firmware/build/${{ matrix.preset }}/dualkey.hex
+            firmware/build/${{ matrix.preset }}/dualkey.map
+
+  host-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build cppcheck
+      - name: Project rules (forbidden HAL calls, headers, no malloc/printf)
+        run: bash tools/check_rules.sh
+      - name: Host unit tests (ASan + UBSan)
+        run: |
+          cmake -S tests/host -B build/host -G Ninja
+          cmake --build build/host
+          ctest --test-dir build/host --output-on-failure
+      - name: cppcheck
+        run: >
+          cppcheck --enable=warning,style,performance --std=c11 --error-exitcode=1
+          --inline-suppr --suppress=missingIncludeSystem
+          -I firmware/app -I firmware/ports
+          firmware/app firmware/bsp firmware/devices
+
+  logger:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r tools/logger/requirements.txt pytest
+      - run: python -m pytest tools/logger/tests -q
