@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-24.04
     strategy:
       matrix:
-        preset: [hw-debug, hw-release, sim]
+        preset: [hw-debug, hw-release, sim, hw-demo, sim-demo]
     steps:
       - uses: actions/checkout@v4
       - name: Install Arm GNU toolchain, CMake, Ninja
@@ -51,7 +51,7 @@ jobs:
         run: >
           cppcheck --enable=warning,style,performance --std=c11 --error-exitcode=1
           --inline-suppr --suppress=missingIncludeSystem
-          -I firmware/app -I firmware/ports
+          -I firmware/app -I firmware/ports -I firmware/bsp -I firmware/devices
           firmware/app firmware/bsp firmware/devices
 
   logger:

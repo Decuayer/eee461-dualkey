@@ -1,0 +1,28 @@
+# DualKey Step B bring-up (wokwi-cli, needs WOKWI_CLI_TOKEN), sim-demo build:
+#   wokwi-cli sim --scenario scenarios/step-b-bsp.yaml --timeout 15000
+# Covers: banner, BOOT frame, CRC unit self-test (T-9 CRC part), ADC line (T-14 path),
+# exit button -> EXIT frame (T-12 path), relock after 5 s (FR-4 timing path),
+# door switch -> DOOR frames.
+name: Step B - BSP bring-up
+version: 1
+steps:
+  - wait-serial: 'DualKey fw'
+  - wait-serial: ',BOOT,-,'
+  - wait-serial: 'CRC unit OK'
+  - wait-serial: '5V '
+  - set-control:
+      part-id: btn_exit
+      control: pressed
+      value: 1
+  - delay: 100ms
+  - set-control:
+      part-id: btn_exit
+      control: pressed
+      value: 0
+  - wait-serial: ',EXIT,-,OK*'
+  - wait-serial: ',RELOCK,-,OK*'
+  - set-control:
+      part-id: sw_door
+      control: position
+      value: 0
+  - wait-serial: ',DOOR,-,'

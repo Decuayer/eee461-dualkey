@@ -69,6 +69,13 @@ size_t proto_format_user(char *out, size_t cap, uint8_t idx);
 /* Format an unknown-card id "UID:XXXX" from the first two UID bytes (cap >= 9). */
 size_t proto_format_uid2(char *out, size_t cap, const uint8_t *uid, uint8_t uid_len);
 
+/* Decimal text of v (cap >= 11). Returns length or 0. */
+size_t proto_format_u32(char *out, size_t cap, uint32_t v);
+
+/* Supply voltage as "4.42V" from millivolts, rounded to 10 mV (cap >= 8).
+ * Never a bare 4-digit number (NFR-8). Returns length or 0. */
+size_t proto_format_volts(char *out, size_t cap, uint32_t mv);
+
 /* BOOT result string for a reset cause. */
 const char *proto_reset_cause_str(port_reset_cause_t cause);
 

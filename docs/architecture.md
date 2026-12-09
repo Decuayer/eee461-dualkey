@@ -1,0 +1,65 @@
+# DualKey – firmware architecture notes and design decisions
+
+Complements proposal §7. Updated as modules land; every decision has a reason.
+
+## 1. Layers
+| Layer | Folder | May touch registers? | Built on the PC? |
+|---|---|---|---|
+| Start-up, HAL clock + bus init | `Core/` | HAL (RCC, SPI1/I2C1/USART1 only) | no |
+| Register-level peripherals | `bsp/` | yes (CMSIS) | pure helpers only (`ts_compose.h`) |
+| Device drivers | `devices/` | through `bsp/` | pure logic (e.g. `buzzer.c`) |
+| Application | `app/` | **never** | yes, `-Werror -Wpedantic -Wconversion`, ASan/UBSan |
+| Interfaces app ↔ hardware | `ports/` | – | fakes in `tests/host/fakes`, models in `tests/host/ref` |
+
+## 2. Start-up order (`Core/Src/main.c`)
+1. Read and clear `RCC_CSR` reset flags (BOOT frame).
+2. `HAL_Init` (SysTick 1 kHz prio 0, NVIC group 4), `SystemClock_Config` (HSE×9 = 72 MHz).
+3. `clock_verify()`: HCLK and both timer kernel clocks read back = 72 MHz, else halt.
+4. **`servo_init_locked()`** – first peripheral action (NFR-7). PA8 is connected only at a
+   TIM1 update event, so the first pulse the servo sees is a full 600 µs pulse; before
+   that PA8 is a floating input and the 4.7 k pull-up gives a constant level (no pulse).
+   Worst case: clock start (~2 ms) + one PWM period (20 ms) ≪ 1 s.
+5. `iwdg_init()` – from here any hang resets the MCU, also during the rest of init.
+6. TIM4 time base, AFIO remap (before PB3/PB4), GPIO/test pin/LEDs, ADC calibration,
+   TIM2 buzzer, event queue, EXTI0/1, TIM3 tick, USART1, banner + BOOT frame.
+
+## 3. Interrupts (proposal §6.2.1 priorities)
+| IRQ | prio | does | never |
+|---|---|---|---|
+| SysTick | 0 | HAL tick | – |
+| EXTI0 exit | 1 | lock-out filter, push `EV_EXIT` | block, touch the servo |
+| TIM3 tick | 2 | PB3 probe, heartbeat, buzzer sequencer (keypad scan in Step C) | long work |
+| EXTI1 door | 3 | push `EV_DOOR` on level change | – |
+| USART1 | 4 | RX bytes into line buffer (Step D) | parse |
+| DMA1 Ch4/Ch6 | 5/6 | TX complete (Step D/E) | – |
+| TIM4 | 7 | count overflows | – |
+
+The event queue is pushed by several ISRs of different priority, so it is MPSC: push/pop run
+in a short critical section that **restores** PRIMASK (`port_irq_save/restore`).
+
+## 4. Decisions
+| # | Decision | Reason |
+|---|---|---|
+| D1 | `SIM_BUILD` is the only sim switch. Differences: IWDG compiled out; PA8 AF push-pull instead of open-drain; later UART TX by TXE IRQ instead of DMA, OLED blocking, RAM user store | Wokwi has no DMA/IWDG/PWR/DBGMCU, flash programming undocumented, no pull-up model on PA8 |
+| D2 | TIM4 time = 16-bit counter + SW overflow count, read with IRQs off; `ts_compose()` resolves the wrap/UIF race | time stamps must never go backwards (NFR-1/2 measurements); host-tested over every ordering |
+| D3 | `t_ms` = TIM4 µs / 1000 (64-bit) | 32-bit µs wraps after 71 min; ms wraps after 49.7 days |
+| D4 | Buzzer requests start at the next TIM3 tick; all sequencer state lives in the ISR | burst length is then exactly N × 10 ms (FR-7 ±5 ms); no shared state → no lock |
+| D5 | Exit button: first edge accepted at once, 30 ms lock-out after it | lowest latency for NFR-2; FSM treats repeated EXIT idempotently (release bounce) |
+| D6 | Door: post only level changes, level read in the ISR | final event always equals the final contact state |
+| D7 | ADC: 8 conversions averaged once per second (168 µs burst) | proposal "1 Hz, 8-sample average"; burst gives a fresh value every second |
+| D8 | Linked with `-nostartfiles`, no `nosys.specs`, empty `_init/_fini` | newlib crt0 pulled in exit() + file-I/O stubs; now printf/file I/O cannot link |
+| D9 | HAL sources for forbidden modules (TIM, ADC, IWDG, CRC, FLASH, EXTI, PWR) not vendored; `tools/check_rules.sh` greps for calls | proposal §5.2 register-level rule enforced by the build and CI |
+| D10 | One PB3 probe, use selected at build time (`-DDUALKEY_TESTPIN=T3\|T7\|T15\|NONE`) | T-3, T-7 and T-15 need the same pin; unused probes cost nothing |
+| D11 | IWDG started before the rest of init | an init hang (e.g. I2C, RFID) also recovers |
+| D12 | OLED DMA (I2C1 + DMA1 Ch6) | **open** – decide in Step C after reading errata ES096 §2.13 (I2C); fallback: blocking HAL transfer (proposal already budgets 24 ms blocking) |
+
+## 5. Known limitations / to verify
+- Wokwi Blue Pill HSE/PLL modelling is not documented; if `clock_verify()` fails in the
+  simulator the board halts after reset → check first in the `sim-demo` run.
+- Wokwi logic-analyzer pin names and scenario control names (`pressed`, `position`) are taken
+  from the Wokwi docs and not yet run.
+- The passive-buzzer module polarity is unknown: idle PA2 is low. If the module is active-low,
+  the transistor conducts at idle → check idle current on the bench (Step B checklist).
+- If `clock_verify()` fails, `Error_Handler` runs before the servo is initialised → bolt not
+  driven (servo holds position, unpowered SG90 can be moved by hand). Only possible with a
+  broken crystal; the BOOT frame would be missing as a symptom.

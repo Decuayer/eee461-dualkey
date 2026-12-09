@@ -13,15 +13,17 @@ static const char HEX_UC[16] = { '0', '1', '2', '3', '4', '5', '6', '7',
 
 uint8_t proto_crc8(const uint8_t *data, size_t len, uint8_t init)
 {
-    uint8_t crc = init;
+    /* Work in uint32_t, mask to 8 bits: no narrowing inside the loop, so every
+     * GCC/clang version is quiet under -Wconversion (GCC 13 flagged ?: on uint8_t). */
+    uint32_t crc = init;
     for (size_t i = 0u; i < len; i++) {
         crc ^= data[i];
-        for (uint8_t b = 0u; b < 8u; b++) {
-            crc = ((crc & 0x80u) != 0u) ? (uint8_t)((uint8_t)(crc << 1) ^ 0x07u)
-                                        : (uint8_t)(crc << 1);
+        for (unsigned b = 0u; b < 8u; b++) {
+            crc = ((crc & 0x80u) != 0u) ? ((crc << 1) ^ 0x07u) : (crc << 1);
+            crc &= 0xFFu;
         }
     }
-    return crc;
+    return (uint8_t)crc;
 }
 
 /* ---- small bounded string helpers --------------------------------------- */
@@ -264,6 +266,46 @@ size_t proto_format_uid2(char *out, size_t cap, const uint8_t *uid, uint8_t uid_
     }
     if (!sb.ok) {
         out[0] = '\0';
+        return 0u;
+    }
+    out[sb.len] = '\0';
+    return sb.len;
+}
+
+size_t proto_format_u32(char *out, size_t cap, uint32_t v)
+{
+    if (out == NULL) {
+        return 0u;
+    }
+    sbuf_t sb = { out, cap, 0u, true };
+    sb_put_u32(&sb, v);
+    if (!sb.ok) {
+        if (cap > 0u) {
+            out[0] = '\0';
+        }
+        return 0u;
+    }
+    out[sb.len] = '\0';
+    return sb.len;
+}
+
+size_t proto_format_volts(char *out, size_t cap, uint32_t mv)
+{
+    if (out == NULL) {
+        return 0u;
+    }
+    const uint32_t cv = (mv + 5u) / 10u;          /* centivolts, rounded */
+    const uint32_t frac = cv % 100u;
+    sbuf_t sb = { out, cap, 0u, true };
+    sb_put_u32(&sb, cv / 100u);
+    sb_putc(&sb, '.');
+    sb_putc(&sb, (char)('0' + (char)(frac / 10u)));
+    sb_putc(&sb, (char)('0' + (char)(frac % 10u)));
+    sb_putc(&sb, 'V');
+    if (!sb.ok) {
+        if (cap > 0u) {
+            out[0] = '\0';
+        }
         return 0u;
     }
     out[sb.len] = '\0';

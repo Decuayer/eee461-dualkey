@@ -10,14 +10,28 @@
  */
 #include "main.h"
 
+#include "adc1.h"
+#include "afio.h"
+#include "buzzer.h"
 #include "clock.h"
 #include "config.h"
+#include "event_queue.h"
+#include "exti.h"
 #include "gpio.h"
+#include "iwdg.h"
+#include "leds.h"
+#include "port_crc32.h"
 #include "port_reset.h"
 #include "port_time.h"
 #include "port_uart.h"
 #include "protocol.h"
+#include "pwm_tim2.h"
 #include "protocol_codes.h"
+#include "servo.h"
+#include "supply_mon.h"
+#include "testpin.h"
+#include "tick_tim3.h"
+#include "ts_tim4.h"
 #include "usart1.h"
 
 #ifdef SIM_BUILD
@@ -27,6 +41,20 @@
 #endif
 
 static void SystemClock_Config(void);
+static void on_tick_10ms(void);
+
+static void log_evt(const char *code, const char *id, const char *result);
+static void handle_event(const event_t *ev);
+
+static volatile uint8_t s_beat_div;
+static event_queue_t s_events;
+
+/* Step B bring-up behaviour (replaced by app/access_fsm in Step D):
+ * exit button -> unlock, relock 5 s later; door edges are logged. */
+static bool s_unlocked;
+static bool s_adc_ok;
+static uint32_t s_supply_mv;
+static uint32_t s_relock_at_ms;
 
 int main(void)
 {
@@ -39,11 +67,22 @@ int main(void)
         Error_Handler();      /* timer prescalers in config.h would be wrong */
     }
 
-    /* TODO(step B): servo_init_locked() goes HERE, as the very first peripheral
-     * action after the clock (NFR-7: CCR1 = 600 before OLED/RFID init). */
-    /* TODO(step B): afio_init() (SWJ_CFG = 010) before PB3/PB4 are configured. */
-
-    gpio_heartbeat_init();
+    servo_init_locked();      /* NFR-7: first peripheral action after the clock:
+                               * CCR1 = 600 us, PA8 connected at a period start
+                               * (<= 20 ms), long before OLED/RFID init. */
+    iwdg_init();              /* 1.0 s; from here on a hang (even in init) resets */
+    ts_tim4_init();           /* time base for t_ms, lock-outs, latency stamps */
+    afio_init();
+    s_adc_ok = adc1_init();   /* ADCPRE /6, calibration (bounded wait) */              /* SWJ_CFG = 010 before PB3/PB4 are touched */
+    gpio_heartbeat_init();    /* also enables the GPIOA/B/C + AFIO clocks */
+    testpin_init();
+    leds_init();
+    led_red(true);            /* locked */
+    pwm_tim2_init();
+    buzzer_init();
+    eq_init(&s_events);
+    exti_init(&s_events);
+    tick_tim3_init(on_tick_10ms);
     usart1_init();
 
     static const char banner[] = "DualKey fw " DUALKEY_FW_VERSION " (" BUILD_KIND ")\r\n";
@@ -54,20 +93,93 @@ int main(void)
                                      EVT_ID_NONE, proto_reset_cause_str(reset_cause));
     port_uart_write(frame, n);
 
-    uint32_t last_beat = port_time_ms();
+#ifdef DUALKEY_DEMO_BSP
+    {   /* Step B demo: CRC unit self-test against the host reference vector */
+        static const uint32_t w = 0x12345678u;
+        static const char ok[] = "CRC unit OK\r\n";
+        static const char bad[] = "CRC unit FAIL\r\n";
+        if (port_crc32_words(&w, 1u) == 0xDF8A8A2Bu) {
+            port_uart_write(ok, sizeof ok - 1u);
+        } else {
+            port_uart_write(bad, sizeof bad - 1u);
+        }
+    }
+#endif
+
+    uint32_t next_adc_ms = port_time_ms();
     for (;;) {
         /* TODO(step D): (1) drain event queue -> access FSM
          * TODO(step C): (2) every 100 ms poll MFRC522
          * TODO(step C): (3) redraw changed OLED pages
          * TODO(step D): (4) start DMA for pending log frames
-         * TODO(step D): (5) every 1 s read ADC
-         * TODO(step B): (6) refresh IWDG                                   */
-        const uint32_t now = port_time_ms();
-        if ((now - last_beat) >= 500u) {      /* Step A blinky; moves to TIM3 in Step B */
-            last_beat = now;
-            gpio_heartbeat_toggle();
+         * (5) ADC every 1 s and (6) IWDG refresh: below
+         */
+        event_t ev;
+        while (eq_pop(&s_events, &ev)) {
+            handle_event(&ev);
         }
+        if (s_adc_ok && ((int32_t)(port_time_ms() - next_adc_ms) >= 0)) {   /* (5) */
+            next_adc_ms += CFG_ADC_PERIOD_MS;
+            uint16_t raw = 0u;
+            if (adc1_read_avg(8u, &raw)) {
+                s_supply_mv = supply_raw_to_mv(raw);
+#ifdef DUALKEY_DEMO_BSP
+                char line[40] = "5V ";
+                size_t k = 3u;
+                k += proto_format_volts(&line[k], sizeof line - k, s_supply_mv);
+                line[k++] = '\r';
+                line[k++] = '\n';
+                port_uart_write(line, k);   /* TEXT line, ignored by the CRC check */
+#endif
+            }
+        }
+        if (s_unlocked && ((int32_t)(port_time_ms() - s_relock_at_ms) >= 0)) {
+            s_unlocked = false;
+            servo_lock();
+            led_green(false);
+            led_red(true);
+            log_evt(EVT_RELOCK, EVT_ID_NONE, RES_OK);
+        }
+        iwdg_refresh();                       /* (6) */
         __WFI();                              /* (7) sleep until the next interrupt */
+    }
+}
+
+static void log_evt(const char *code, const char *id, const char *result)
+{
+    char frame[PROTO_MAX_LINE];
+    const size_t n = proto_build_evt(frame, sizeof frame, port_time_ms(), code, id, result);
+    port_uart_write(frame, n);
+}
+
+static void handle_event(const event_t *ev)
+{
+    switch ((event_type_t)ev->type) {
+    case EV_EXIT:
+        servo_unlock();
+        led_red(false);
+        led_green(true);
+        buzzer_play(BUZ_GRANT);
+        s_unlocked = true;
+        s_relock_at_ms = port_time_ms() + CFG_RELOCK_MS;
+        log_evt(EVT_EXIT, EVT_ID_NONE, RES_OK);
+        break;
+    case EV_DOOR:
+        log_evt(EVT_DOOR, EVT_ID_NONE, (ev->arg != 0u) ? RES_OPEN : RES_CLOSED);
+        break;
+    default:
+        break;
+    }
+}
+
+/* TIM3 ISR context, every 10 ms (NVIC prio 2). Keep short. */
+static void on_tick_10ms(void)
+{
+    buzzer_tick_10ms();
+    s_beat_div++;
+    if (s_beat_div >= 50u) {                 /* 500 ms -> 1 Hz heartbeat */
+        s_beat_div = 0u;
+        gpio_heartbeat_toggle();
     }
 }
 

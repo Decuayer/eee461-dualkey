@@ -9,6 +9,9 @@ cmake_minimum_required(VERSION 3.22)
 project(dualkey VERSION 0.1.0 LANGUAGES C ASM)
 
 option(DUALKEY_SIM "Build for the Wokwi simulator (defines SIM_BUILD)" OFF)
+set(DUALKEY_TESTPIN "T3" CACHE STRING "PB3 timing probe: T3 (TIM3 tick), T7 (OLED), T15 (unlock), NONE")
+set_property(CACHE DUALKEY_TESTPIN PROPERTY STRINGS T3 T7 T15 NONE)
+option(DUALKEY_DEMO_BSP "Step B bring-up demo loop instead of the application" OFF)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -28,7 +31,9 @@ add_compile_options(${MCU_FLAGS} -ffunction-sections -fdata-sections -fno-common
 add_compile_definitions(STM32F103xB USE_HAL_DRIVER HSE_VALUE=8000000U
                         $<$<CONFIG:Debug>:DUALKEY_DEBUG=1>
                         $<$<BOOL:${DUALKEY_SIM}>:SIM_BUILD=1>
-                        DUALKEY_FW_VERSION="${PROJECT_VERSION}")
+                        DUALKEY_FW_VERSION="${PROJECT_VERSION}"
+                        DUALKEY_TESTPIN=TESTPIN_${DUALKEY_TESTPIN}
+                        $<$<BOOL:${DUALKEY_DEMO_BSP}>:DUALKEY_DEMO_BSP=1>)
 
 set(CMSIS_INC
     ${CMAKE_CURRENT_SOURCE_DIR}/Drivers/CMSIS/Include
@@ -67,12 +72,26 @@ set(DUALKEY_SOURCES
     Core/Src/usart1.c
     Core/Src/time_base.c
     Core/Src/crt_min.c
+    bsp/adc1.c
+    bsp/afio.c
     bsp/clock.c
+    bsp/crc_hw.c
+    bsp/exti.c
     bsp/gpio.c
     bsp/irq_cm3.c
+    bsp/iwdg.c
+    bsp/pwm_tim1.c
+    bsp/pwm_tim2.c
     bsp/reset_cause.c
+    bsp/testpin.c
+    bsp/tick_tim3.c
+    bsp/ts_tim4.c
+    devices/buzzer.c
+    devices/leds.c
+    devices/servo.c
     app/event_queue.c
     app/protocol.c
+    app/supply_mon.c
     startup/startup_stm32f103xb.s)
 
 add_executable(dualkey ${DUALKEY_SOURCES})
