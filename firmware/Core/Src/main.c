@@ -20,6 +20,7 @@
 #include "port_uart.h"
 #include "protocol.h"
 #include "protocol_codes.h"
+#include "servo.h"
 #include "testpin.h"
 #include "tick_tim3.h"
 #include "ts_tim4.h"
@@ -47,8 +48,9 @@ int main(void)
         Error_Handler();      /* timer prescalers in config.h would be wrong */
     }
 
-    /* TODO(step B): servo_init_locked() goes HERE, as the very first peripheral
-     * action after the clock (NFR-7: CCR1 = 600 before OLED/RFID init). */
+    servo_init_locked();      /* NFR-7: first peripheral action after the clock:
+                               * CCR1 = 600 us, PA8 connected at a period start
+                               * (<= 20 ms), long before OLED/RFID init. */
     ts_tim4_init();           /* time base for t_ms, lock-outs, latency stamps */
     afio_init();              /* SWJ_CFG = 010 before PB3/PB4 are touched */
     gpio_heartbeat_init();    /* also enables the GPIOA/B/C + AFIO clocks */
