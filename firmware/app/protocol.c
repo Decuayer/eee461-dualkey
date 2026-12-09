@@ -270,6 +270,46 @@ size_t proto_format_uid2(char *out, size_t cap, const uint8_t *uid, uint8_t uid_
     return sb.len;
 }
 
+size_t proto_format_u32(char *out, size_t cap, uint32_t v)
+{
+    if (out == NULL) {
+        return 0u;
+    }
+    sbuf_t sb = { out, cap, 0u, true };
+    sb_put_u32(&sb, v);
+    if (!sb.ok) {
+        if (cap > 0u) {
+            out[0] = '\0';
+        }
+        return 0u;
+    }
+    out[sb.len] = '\0';
+    return sb.len;
+}
+
+size_t proto_format_volts(char *out, size_t cap, uint32_t mv)
+{
+    if (out == NULL) {
+        return 0u;
+    }
+    const uint32_t cv = (mv + 5u) / 10u;          /* centivolts, rounded */
+    const uint32_t frac = cv % 100u;
+    sbuf_t sb = { out, cap, 0u, true };
+    sb_put_u32(&sb, cv / 100u);
+    sb_putc(&sb, '.');
+    sb_putc(&sb, (char)('0' + (char)(frac / 10u)));
+    sb_putc(&sb, (char)('0' + (char)(frac % 10u)));
+    sb_putc(&sb, 'V');
+    if (!sb.ok) {
+        if (cap > 0u) {
+            out[0] = '\0';
+        }
+        return 0u;
+    }
+    out[sb.len] = '\0';
+    return sb.len;
+}
+
 const char *proto_reset_cause_str(port_reset_cause_t cause)
 {
     switch (cause) {

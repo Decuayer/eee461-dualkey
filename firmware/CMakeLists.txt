@@ -72,6 +72,7 @@ set(DUALKEY_SOURCES
     Core/Src/usart1.c
     Core/Src/time_base.c
     Core/Src/crt_min.c
+    bsp/adc1.c
     bsp/afio.c
     bsp/clock.c
     bsp/exti.c
@@ -88,6 +89,7 @@ set(DUALKEY_SOURCES
     devices/servo.c
     app/event_queue.c
     app/protocol.c
+    app/supply_mon.c
     startup/startup_stm32f103xb.s)
 
 add_executable(dualkey ${DUALKEY_SOURCES})

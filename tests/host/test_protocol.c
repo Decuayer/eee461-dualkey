@@ -162,6 +162,23 @@ static void test_helpers(void)
     CHECK(!proto_is_pin_like("12a4"));
     CHECK(!proto_is_pin_like("U123"));
 
+    CHECK(proto_format_u32(s, sizeof s, 0u) == 1u);
+    CHECK_STREQ(s, "0");
+    CHECK(proto_format_u32(s, sizeof s, 4294967295u) == 10u);
+    CHECK_STREQ(s, "4294967295");
+    CHECK(proto_format_u32(s, 5u, 123456u) == 0u);
+
+    CHECK(proto_format_volts(s, sizeof s, 4420u) == 5u);
+    CHECK_STREQ(s, "4.42V");
+    CHECK(proto_format_volts(s, sizeof s, 4996u) > 0u);
+    CHECK_STREQ(s, "5.00V");                      /* rounding carries into volts */
+    CHECK(proto_format_volts(s, sizeof s, 4504u) > 0u);
+    CHECK_STREQ(s, "4.50V");
+    CHECK(proto_format_volts(s, sizeof s, 0u) > 0u);
+    CHECK_STREQ(s, "0.00V");
+    CHECK(!proto_is_pin_like(s));
+    CHECK(proto_format_volts(s, 5u, 4420u) == 0u);
+
     CHECK_STREQ(proto_reset_cause_str(PORT_RESET_POR), "POR");
     CHECK_STREQ(proto_reset_cause_str(PORT_RESET_PIN), "PIN");
     CHECK_STREQ(proto_reset_cause_str(PORT_RESET_SFT), "SFT");

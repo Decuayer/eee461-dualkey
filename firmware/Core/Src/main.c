@@ -10,6 +10,7 @@
  */
 #include "main.h"
 
+#include "adc1.h"
 #include "afio.h"
 #include "buzzer.h"
 #include "clock.h"
@@ -25,6 +26,7 @@
 #include "pwm_tim2.h"
 #include "protocol_codes.h"
 #include "servo.h"
+#include "supply_mon.h"
 #include "testpin.h"
 #include "tick_tim3.h"
 #include "ts_tim4.h"
@@ -48,6 +50,8 @@ static event_queue_t s_events;
 /* Step B bring-up behaviour (replaced by app/access_fsm in Step D):
  * exit button -> unlock, relock 5 s later; door edges are logged. */
 static bool s_unlocked;
+static bool s_adc_ok;
+static uint32_t s_supply_mv;
 static uint32_t s_relock_at_ms;
 
 int main(void)
@@ -65,7 +69,8 @@ int main(void)
                                * CCR1 = 600 us, PA8 connected at a period start
                                * (<= 20 ms), long before OLED/RFID init. */
     ts_tim4_init();           /* time base for t_ms, lock-outs, latency stamps */
-    afio_init();              /* SWJ_CFG = 010 before PB3/PB4 are touched */
+    afio_init();
+    s_adc_ok = adc1_init();   /* ADCPRE /6, calibration (bounded wait) */              /* SWJ_CFG = 010 before PB3/PB4 are touched */
     gpio_heartbeat_init();    /* also enables the GPIOA/B/C + AFIO clocks */
     testpin_init();
     leds_init();
@@ -85,6 +90,7 @@ int main(void)
                                      EVT_ID_NONE, proto_reset_cause_str(reset_cause));
     port_uart_write(frame, n);
 
+    uint32_t next_adc_ms = port_time_ms();
     for (;;) {
         /* TODO(step D): (1) drain event queue -> access FSM
          * TODO(step C): (2) every 100 ms poll MFRC522
@@ -95,6 +101,21 @@ int main(void)
         event_t ev;
         while (eq_pop(&s_events, &ev)) {
             handle_event(&ev);
+        }
+        if (s_adc_ok && ((int32_t)(port_time_ms() - next_adc_ms) >= 0)) {   /* (5) */
+            next_adc_ms += CFG_ADC_PERIOD_MS;
+            uint16_t raw = 0u;
+            if (adc1_read_avg(8u, &raw)) {
+                s_supply_mv = supply_raw_to_mv(raw);
+#ifdef DUALKEY_DEMO_BSP
+                char line[40] = "5V ";
+                size_t k = 3u;
+                k += proto_format_volts(&line[k], sizeof line - k, s_supply_mv);
+                line[k++] = '\r';
+                line[k++] = '\n';
+                port_uart_write(line, k);   /* TEXT line, ignored by the CRC check */
+#endif
+            }
         }
         if (s_unlocked && ((int32_t)(port_time_ms() - s_relock_at_ms) >= 0)) {
             s_unlocked = false;
