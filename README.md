@@ -21,14 +21,28 @@ logged to a PC over UART (115200 8N1).
 - Interrupt-driven super-loop with event queue and access state machine
 - Simulation: Wokwi (VS Code extension)
 
-## Repository layout (planned)
+## Repository layout
 ```
-firmware/     STM32CubeIDE project (Core/, Drivers/)
-sim/          Wokwi files (diagram.json, wokwi.toml)
+firmware/     CMake firmware (source of truth): Core/ (HAL clock + bus init), bsp/
+              (register-level), devices/ (own drivers), app/ (pure C), ports/,
+              Drivers/ (vendored ST CMSIS + HAL, pinned versions in CLAUDE.md)
+sim/          Wokwi files (diagram.json, wokwi.toml, scenarios/)
 tools/logger/ Python UART logger (pyserial)
-tests/        PC unit tests and test log
-docs/         Proposal, schematic, report
+tests/host/   PC unit tests for app/ (assert-style, ASan/UBSan)
+docs/         Proposal, STATUS, protocol, test log, report
 ```
+
+## Build
+Needs the Arm GNU toolchain (`arm-none-eabi-gcc` on PATH), CMake >= 3.22 and Ninja.
+```
+cd firmware
+cmake --preset hw-debug && cmake --build --preset hw-debug    # or hw-release, sim
+```
+Outputs `firmware/build/<preset>/dualkey.{elf,bin,hex,map}`; the build fails on any
+warning in own code or if flash > 48 KB / RAM > 16 KB (NFR-9).
+
+Host tests: `cmake -S tests/host -B build/host -G Ninja && cmake --build build/host && ctest --test-dir build/host`.
+Rules: `bash tools/check_rules.sh`. Logger tests: `python3 -m pytest tools/logger/tests`.
 
 ## Milestones
 | Tag  | Date       | Content                      |
