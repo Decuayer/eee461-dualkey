@@ -12,8 +12,10 @@
  * the F1 I2C then reports BUSY forever (ES096 2.13.7). Before handing the pins to the
  * peripheral they are driven as open-drain GPIO: up to 9 SCL pulses until SDA is
  * released, then a STOP. If BUSY is still set after init, CR1.SWRST resets the block.
- * Timeout per write: 128 data bytes = 1161 bit times = 2.9 ms; 10 ms leaves margin and
- * bounds a missing display to 10 ms per page.
+ * Timeout per write: 128 data bytes = 1161 bit times = 2.9 ms at 400 kHz. 25 ms also
+ * covers a bus that runs at 100 kHz (11.6 ms): Wokwi clocks I2C at ~96 kHz whatever
+ * CCR says (measured from its VCD, 94 us per byte). A missing display NACKs the address
+ * at once, so the timeout only matters if a slave stretches or the bus hangs.
  * SIM_BUILD: same code (Wokwi models I2C1 and the SSD1306).
  */
 #include "i2c1.h"
@@ -24,7 +26,7 @@
 #include "ts_tim4.h"
 
 #define I2C1_HZ          400000u
-#define I2C1_TIMEOUT_MS  10u
+#define I2C1_TIMEOUT_MS  25u
 #define I2C_SCL_PIN      6u
 #define I2C_SDA_PIN      7u
 #define I2C_HALF_US      5u      /* 100 kHz bit-bang during recovery */
