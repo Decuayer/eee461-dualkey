@@ -23,7 +23,7 @@
 #define ADC_CH_5V        9u
 #define ADC_WAIT_US      1000u    /* >> 21 us conversion, >> calibration time */
 
-static bool wait_clear(volatile uint32_t *reg, uint32_t mask)
+static bool wait_clear(const volatile uint32_t *reg, uint32_t mask)
 {
     const uint32_t t0 = ts_now_us();
     while ((*reg & mask) != 0u) {
