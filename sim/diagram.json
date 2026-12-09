@@ -13,15 +13,15 @@
     {
       "type": "wokwi-servo",
       "id": "servo",
-      "top": -160,
-      "left": 260,
+      "top": -20,
+      "left": 250,
       "attrs": {}
     },
     {
       "type": "wokwi-buzzer",
       "id": "buzzer",
-      "top": -150,
-      "left": 120,
+      "top": 160,
+      "left": 250,
       "attrs": {
         "volume": "0.2"
       }
@@ -29,8 +29,8 @@
     {
       "type": "wokwi-pushbutton",
       "id": "btn_exit",
-      "top": 200,
-      "left": -180,
+      "top": 560,
+      "left": -230,
       "attrs": {
         "color": "green",
         "label": "EXIT"
@@ -39,8 +39,8 @@
     {
       "type": "wokwi-slide-switch",
       "id": "sw_door",
-      "top": 260,
-      "left": -60,
+      "top": 560,
+      "left": 40,
       "attrs": {
         "value": "1"
       }
@@ -48,15 +48,17 @@
     {
       "type": "wokwi-potentiometer",
       "id": "pot_5v",
-      "top": 240,
-      "left": 80,
-      "attrs": {}
+      "top": 560,
+      "left": 280,
+      "attrs": {
+        "value": "776"
+      }
     },
     {
       "type": "wokwi-led",
       "id": "led_red",
-      "top": -120,
-      "left": -120,
+      "top": 160,
+      "left": 370,
       "attrs": {
         "color": "red"
       }
@@ -64,8 +66,8 @@
     {
       "type": "wokwi-led",
       "id": "led_green",
-      "top": -120,
-      "left": -70,
+      "top": 160,
+      "left": 470,
       "attrs": {
         "color": "green"
       }
@@ -73,33 +75,51 @@
     {
       "type": "wokwi-logic-analyzer",
       "id": "logic",
-      "top": 220,
-      "left": 260,
+      "top": 560,
+      "left": 620,
       "attrs": {}
     },
     {
       "type": "wokwi-membrane-keypad",
       "id": "keypad",
-      "top": -420,
-      "left": -260,
+      "top": -60,
+      "left": -600,
       "attrs": {}
     },
     {
       "type": "board-ssd1306",
       "id": "oled",
-      "top": -300,
-      "left": 60,
-      "attrs": {
-        "i2cAddress": "0x3c"
-      }
+      "top": -215,
+      "left": -170,
+      "attrs": {}
     },
     {
       "type": "board-mfrc522",
       "id": "rfid",
-      "top": -300,
-      "left": 300,
+      "top": -275,
+      "left": 100,
       "attrs": {
         "uid": "9A:3F:01:02"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_scl",
+      "top": -230,
+      "left": -270,
+      "rotate": 90,
+      "attrs": {
+        "value": "4700"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_sda",
+      "top": -230,
+      "left": -320,
+      "rotate": 90,
+      "attrs": {
+        "value": "4700"
       }
     }
   ],
@@ -120,247 +140,572 @@
       "servo:PWM",
       "bluepill:A8",
       "orange",
-      []
+      [
+        "h-16",
+        "v351",
+        "h-330",
+        "v-350.5",
+        "h109.2"
+      ]
     ],
     [
       "servo:V+",
       "bluepill:5V.1",
       "red",
-      []
+      [
+        "h-26",
+        "v344.5",
+        "h-256",
+        "v-209.8",
+        "h45.2"
+      ]
     ],
     [
       "servo:GND",
       "bluepill:GND.1",
       "black",
-      []
+      [
+        "h-36",
+        "v266",
+        "h-238",
+        "v-112.3",
+        "h37.2"
+      ]
     ],
     [
       "buzzer:1",
       "bluepill:A2",
       "purple",
-      []
+      [
+        "v84",
+        "h-165",
+        "v-192.3",
+        "h-39.4"
+      ]
     ],
     [
       "buzzer:2",
       "bluepill:GND.1",
       "black",
-      []
+      [
+        "v52",
+        "h-311",
+        "v-112.3",
+        "h37.2"
+      ]
     ],
     [
       "btn_exit:1.l",
       "bluepill:A0",
       "green",
-      []
+      [
+        "h-16",
+        "v-261",
+        "h342",
+        "v-157",
+        "h-23.4"
+      ]
     ],
     [
       "btn_exit:2.l",
       "bluepill:GND.2",
       "black",
-      []
+      [
+        "h-24",
+        "v-216",
+        "h454",
+        "v-365",
+        "h-127.4"
+      ]
     ],
     [
       "sw_door:2",
       "bluepill:A1",
       "blue",
-      []
+      [
+        "v20",
+        "h-40",
+        "v-310",
+        "h88",
+        "v-158.5",
+        "h-31.4"
+      ]
     ],
     [
       "sw_door:1",
       "bluepill:GND.2",
       "black",
-      []
+      [
+        "v12",
+        "h-22.5",
+        "v-230",
+        "h176",
+        "v-365",
+        "h-127.4"
+      ]
     ],
     [
       "pot_5v:VCC",
       "bluepill:3V3.1",
       "red",
-      []
+      [
+        "v27.5",
+        "h-79",
+        "v-232",
+        "h-266",
+        "v-230.5",
+        "h29.2"
+      ]
     ],
     [
       "pot_5v:GND",
       "bluepill:GND.2",
       "black",
-      []
+      [
+        "v11.5",
+        "h-43",
+        "v-296",
+        "h-66",
+        "v-333",
+        "h-127.4"
+      ]
     ],
     [
       "pot_5v:SIG",
       "bluepill:B1",
       "yellow",
-      []
+      [
+        "v19.5",
+        "h-61",
+        "v-240",
+        "h-98",
+        "v-339.6",
+        "h-87.4"
+      ]
     ],
     [
       "led_red:A",
       "bluepill:B4",
       "red",
-      []
+      [
+        "v166",
+        "h-475",
+        "v-251.6",
+        "h93.2"
+      ]
     ],
     [
       "led_red:C",
       "bluepill:GND.3",
       "black",
-      []
+      [
+        "v102",
+        "h-193",
+        "v-283.6",
+        "h-119.4"
+      ]
     ],
     [
       "led_green:A",
       "bluepill:B5",
-      "green",
-      []
+      "limegreen",
+      [
+        "v134",
+        "h-567",
+        "v-209.8",
+        "h85.2"
+      ]
     ],
     [
       "led_green:C",
       "bluepill:GND.3",
       "black",
-      []
+      [
+        "v102",
+        "h-293",
+        "v-283.6",
+        "h-119.4"
+      ]
     ],
     [
       "logic:D0",
       "bluepill:A8",
       "orange",
-      []
+      [
+        "h-8",
+        "v-169.3",
+        "h-708",
+        "v-350.5",
+        "h109.2"
+      ]
     ],
     [
       "logic:D1",
       "bluepill:A2",
       "purple",
-      []
+      [
+        "h-16",
+        "v-250.9",
+        "h-492",
+        "v-192.3",
+        "h-39.4"
+      ]
     ],
     [
       "logic:D2",
       "bluepill:B3",
       "white",
-      []
+      [
+        "h-24",
+        "v-156.4",
+        "h-684",
+        "v-325",
+        "h101.2"
+      ]
     ],
     [
       "logic:D3",
       "bluepill:A0",
       "green",
-      []
+      [
+        "h-32",
+        "v-206",
+        "h-492",
+        "v-237",
+        "h-23.4"
+      ]
     ],
     [
       "logic:D4",
       "bluepill:A1",
       "blue",
-      []
+      [
+        "h-40",
+        "v-295.6",
+        "h-476",
+        "v-166.5",
+        "h-31.4"
+      ]
     ],
     [
       "logic:GND",
       "bluepill:GND.3",
       "black",
-      []
+      [
+        "h-72",
+        "v-341.9",
+        "h-356",
+        "v-283.6",
+        "h-119.4"
+      ]
     ],
     [
       "keypad:R1",
       "bluepill:B12",
       "gray",
-      []
+      [
+        "v110",
+        "h372",
+        "v-317",
+        "h141.2"
+      ]
     ],
     [
       "keypad:C1",
       "bluepill:B8",
       "brown",
-      []
+      [
+        "v102",
+        "h413.5",
+        "v-165",
+        "h61.2"
+      ]
     ],
     [
       "keypad:R2",
       "bluepill:B13",
       "gray",
-      []
+      [
+        "v78",
+        "h370",
+        "v-275.6",
+        "h133.2"
+      ]
     ],
     [
       "keypad:C2",
       "bluepill:B9",
       "brown",
-      []
+      [
+        "v86",
+        "h412",
+        "v-139.6",
+        "h53.2"
+      ]
     ],
     [
       "keypad:R3",
       "bluepill:B14",
       "gray",
-      []
+      [
+        "v118",
+        "h368.5",
+        "v-305.8",
+        "h125.2"
+      ]
     ],
     [
       "keypad:C3",
       "bluepill:B10",
       "brown",
-      []
+      [
+        "v142",
+        "h610.2",
+        "v-301",
+        "h-95.4"
+      ]
     ],
     [
       "keypad:R4",
       "bluepill:B15",
       "gray",
-      []
+      [
+        "v134",
+        "h367",
+        "v-312.3",
+        "h117.2"
+      ]
     ],
     [
       "keypad:C4",
       "bluepill:B11",
       "brown",
-      []
+      [
+        "v126",
+        "h608.5",
+        "v-294.5",
+        "h-103.4"
+      ]
     ],
     [
-      "oled:CLK",
+      "oled:SCL",
       "bluepill:B6",
       "cyan",
-      []
+      [
+        "v-23.5",
+        "h-75.1",
+        "v132",
+        "h124",
+        "v235.7",
+        "h77.2"
+      ]
     ],
     [
-      "oled:DATA",
+      "oled:SDA",
       "bluepill:B7",
       "magenta",
-      []
+      [
+        "v-31.5",
+        "h-92.9",
+        "v148",
+        "h140",
+        "v237.5",
+        "h69.2"
+      ]
     ],
     [
-      "oled:VIN",
+      "oled:VCC",
       "bluepill:3V3.2",
       "red",
-      []
+      [
+        "v-76.5",
+        "h459.4",
+        "v201",
+        "h-153",
+        "v114.2",
+        "h-111.4"
+      ]
     ],
     [
       "oled:GND",
       "bluepill:GND.1",
       "black",
-      []
+      [
+        "v-15.5",
+        "h-48.2",
+        "v108",
+        "h156",
+        "v299.7",
+        "h37.2"
+      ]
     ],
     [
       "rfid:SDA",
       "bluepill:A4",
-      "yellow",
-      []
+      "gold",
+      [
+        "h-60",
+        "v197.8",
+        "h74",
+        "v152.4",
+        "h-47.4"
+      ]
     ],
     [
       "rfid:SCK",
       "bluepill:A5",
       "green",
-      []
+      [
+        "h-52",
+        "v180.4",
+        "h74",
+        "v151",
+        "h-55.4"
+      ]
     ],
     [
       "rfid:MOSI",
       "bluepill:A7",
       "blue",
-      []
+      [
+        "h-44",
+        "v162.9",
+        "h82",
+        "v139.7",
+        "h-71.4"
+      ]
     ],
     [
       "rfid:MISO",
       "bluepill:A6",
       "violet",
-      []
+      [
+        "h-36",
+        "v145.1",
+        "h66",
+        "v157.5",
+        "h-63.4"
+      ]
     ],
     [
       "rfid:RST",
       "bluepill:B0",
       "gray",
-      []
+      [
+        "h-20",
+        "v100.4",
+        "h66",
+        "v154.2",
+        "h-79.4"
+      ]
     ],
     [
       "rfid:3.3V",
       "bluepill:3V3.2",
       "red",
-      []
+      [
+        "h-12",
+        "v82.9",
+        "h90",
+        "v114.2",
+        "h-111.4"
+      ]
     ],
     [
       "rfid:GND",
       "bluepill:GND.2",
       "black",
-      []
+      [
+        "h-28",
+        "v117.8",
+        "h122",
+        "v79",
+        "h-127.4"
+      ]
+    ],
+    [
+      "r_scl:1",
+      "bluepill:3V3.2",
+      "red",
+      [
+        "v-39.2",
+        "h585.6",
+        "v209",
+        "h-161",
+        "v114.2",
+        "h-111.4"
+      ]
+    ],
+    [
+      "r_scl:2",
+      "bluepill:B6",
+      "cyan",
+      [
+        "v94.9",
+        "h176.6",
+        "v235.7",
+        "h77.2"
+      ]
+    ],
+    [
+      "r_sda:1",
+      "bluepill:3V3.2",
+      "red",
+      [
+        "v-47.2",
+        "h643.6",
+        "v217",
+        "h-169",
+        "v114.2",
+        "h-111.4"
+      ]
+    ],
+    [
+      "r_sda:2",
+      "bluepill:B7",
+      "magenta",
+      [
+        "v102.9",
+        "h234.6",
+        "v237.5",
+        "h69.2"
+      ]
+    ],
+    [
+      "logic:D5",
+      "bluepill:A5",
+      "green",
+      [
+        "h-48",
+        "v-265.2",
+        "h-444",
+        "v-245",
+        "h-55.4"
+      ]
+    ],
+    [
+      "logic:D6",
+      "bluepill:A7",
+      "blue",
+      [
+        "h-56",
+        "v-306.7",
+        "h-420",
+        "v-232.3",
+        "h-71.4"
+      ]
+    ],
+    [
+      "logic:D7",
+      "bluepill:B6",
+      "cyan",
+      [
+        "h-64",
+        "v-220.3",
+        "h-620",
+        "v-280.3",
+        "h77.2"
+      ]
     ]
   ],
   "serialMonitor": {

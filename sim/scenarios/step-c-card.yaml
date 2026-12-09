@@ -1,0 +1,38 @@
+# DualKey Step C boot + card checks (C1, C2, C10-C12), sim-demo build:
+#   cd sim && wokwi-cli . --scenario scenarios/step-c-card.yaml --timeout 30000 \
+#              --serial-log-file out/card.log
+# MFRC522 controls (docs/parts/board-mfrc522): card = preset index (0 = blue card, uid
+# attribute 9A:3F:01:02; 4 = NFC tag 04:11:22:33:44:55:66), tagPresent = 1/0.
+# C12 "exactly one read while held" is checked by counting CARD lines in the log (3).
+# C11 cannot pass in Wokwi (see the C11 step).
+name: Step C - boot and cards
+version: 1
+steps:
+  - wait-serial: 'RC522 version 0x92'
+  - wait-serial: 'CRC unit OK'
+  - wait-serial: '5V '
+  - delay: 300ms        # OLED flush lags the UART line (Wokwi I2C ~96 kHz)
+  - take-screenshot: { part-id: oled, save-to: ../out/c2-boot.png }
+  # C10: 4-byte card
+  - set-control: { part-id: rfid, name: card, value: 0 }
+  - set-control: { part-id: rfid, name: tagPresent, value: 1 }
+  - wait-serial: 'CARD UID:9A3F len=4'
+  - delay: 300ms
+  - take-screenshot: { part-id: oled, save-to: ../out/c10-card.png }
+  # C12: held for 10 s -> no second read; away 2.5 s and back -> read again
+  - delay: 10000ms
+  - set-control: { part-id: rfid, name: tagPresent, value: 0 }
+  - delay: 2500ms
+  - set-control: { part-id: rfid, name: tagPresent, value: 1 }
+  - wait-serial: 'CARD UID:9A3F len=4'
+  - set-control: { part-id: rfid, name: tagPresent, value: 0 }
+  - delay: 500ms
+  # C11: 7-byte UID. Wokwi limitation: the NFC tag preset answers anticollision CL1 with
+  # UID bytes 0-3 (04 11 22 33) and a SAK without the cascade bit, instead of CT 04 11 22
+  # + cascade (ISO 14443-3 6.5.4). The firmware follows the standard (host test
+  # test_iso14443a 7-byte case), so the sim reads it as a 4-byte UID "0411".
+  - set-control: { part-id: rfid, name: card, value: 4 }
+  - set-control: { part-id: rfid, name: tagPresent, value: 1 }
+  - wait-serial: 'CARD UID:0411 len=4'
+  - set-control: { part-id: rfid, name: tagPresent, value: 0 }
+  - delay: 500ms

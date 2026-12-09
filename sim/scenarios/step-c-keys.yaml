@@ -1,0 +1,168 @@
+# DualKey Step C keypad (C3-C7), sim-demo build, keypad replaced by a 16-button matrix:
+#   cd sim && python3 tools/make_keys_diagram.py
+#   wokwi-cli . --diagram-file diagram-keys.json --scenario scenarios/step-c-keys.yaml \
+#              --timeout 30000 --serial-log-file keys.log
+# The demo build prints "KEY" per accepted key (never which key, NFR-8). Counting the
+# KEY lines in the serial log gives C5 (16), C6 (+20) and C7 (+1): 37 in total.
+# wait-serial cannot assert absence; the count is checked from the log.
+name: Step C - keypad
+version: 1
+steps:
+  - wait-serial: 'CRC unit OK'
+  # C5: all 16 keys once (100 ms press, 150 ms release)
+  - set-control: { part-id: k_1, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_1, name: pressed, value: 0 }
+  - delay: 150ms
+  - set-control: { part-id: k_2, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_2, name: pressed, value: 0 }
+  - delay: 150ms
+  - set-control: { part-id: k_3, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_3, name: pressed, value: 0 }
+  - delay: 150ms
+  - set-control: { part-id: k_A, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_A, name: pressed, value: 0 }
+  - delay: 150ms
+  - set-control: { part-id: k_4, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_4, name: pressed, value: 0 }
+  - delay: 150ms
+  # field now shows 4 masked digits: screenshot for C4
+  - take-screenshot: { part-id: oled, save-to: ../out/c4-four-digits.png }
+  - set-control: { part-id: k_5, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 0 }
+  - delay: 150ms
+  # 5th digit restarts the field: one '*'
+  - take-screenshot: { part-id: oled, save-to: ../out/c4-restart.png }
+  - set-control: { part-id: k_6, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_6, name: pressed, value: 0 }
+  - delay: 150ms
+  - set-control: { part-id: k_B, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_B, name: pressed, value: 0 }
+  - delay: 150ms
+  - set-control: { part-id: k_7, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_7, name: pressed, value: 0 }
+  - delay: 150ms
+  - set-control: { part-id: k_8, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_8, name: pressed, value: 0 }
+  - delay: 150ms
+  - set-control: { part-id: k_9, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_9, name: pressed, value: 0 }
+  - delay: 150ms
+  - set-control: { part-id: k_C, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_C, name: pressed, value: 0 }
+  - delay: 150ms
+  - set-control: { part-id: k_0, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_0, name: pressed, value: 0 }
+  - delay: 150ms
+  - set-control: { part-id: k_D, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_D, name: pressed, value: 0 }
+  - delay: 150ms
+  - set-control: { part-id: k_star, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_star, name: pressed, value: 0 }
+  - delay: 150ms
+  # '*' clears the field
+  - take-screenshot: { part-id: oled, save-to: ../out/c4-cleared.png }
+  - set-control: { part-id: k_hash, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_hash, name: pressed, value: 0 }
+  - delay: 300ms
+  # C6: one key 20x at 5/s (100 ms down, 100 ms up)
+  - set-control: { part-id: k_5, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 0 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 0 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 0 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 0 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 0 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 0 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 0 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 0 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 0 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 0 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 0 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 0 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 0 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 0 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 0 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 0 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 0 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 0 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 0 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: k_5, name: pressed, value: 0 }
+  - delay: 300ms
+  # C7: hold one key 3 s
+  - set-control: { part-id: k_8, name: pressed, value: 1 }
+  - delay: 3000ms
+  - set-control: { part-id: k_8, name: pressed, value: 0 }
+  - delay: 500ms

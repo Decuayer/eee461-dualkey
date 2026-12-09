@@ -21,3 +21,7 @@ __pycache__/
 
 # local secrets (Wokwi CLI token etc.)
 .env
+
+# Wokwi run artefacts (logs, VCD, screenshots)
+sim/out/
+sim/*.vcd
