@@ -41,6 +41,7 @@
 #include "tick_tim3.h"
 #include "ts_tim4.h"
 #include "usart1.h"
+#include "usart1_io.h"
 
 #ifdef SIM_BUILD
 #define BUILD_KIND "sim"
@@ -108,6 +109,7 @@ int main(void)
     keypad_init(&s_events);
     tick_tim3_init(on_tick_10ms);
     usart1_init();
+    usart1_io_init(&s_events);   /* DMA1 Ch4 TX queue, RXNE line input */
 
     static const char banner[] = "DualKey fw " DUALKEY_FW_VERSION " (" BUILD_KIND ")\r\n";
     port_uart_write(banner, sizeof banner - 1u);

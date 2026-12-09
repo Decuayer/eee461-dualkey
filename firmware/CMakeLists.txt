@@ -9,8 +9,8 @@ cmake_minimum_required(VERSION 3.22)
 project(dualkey VERSION 0.1.0 LANGUAGES C ASM)
 
 option(DUALKEY_SIM "Build for the Wokwi simulator (defines SIM_BUILD)" OFF)
-set(DUALKEY_TESTPIN "T3" CACHE STRING "PB3 timing probe: T3 (TIM3 tick), T7 (OLED), T15 (unlock), NONE")
-set_property(CACHE DUALKEY_TESTPIN PROPERTY STRINGS T3 T7 T15 NONE)
+set(DUALKEY_TESTPIN "T3" CACHE STRING "PB3 timing probe: T3 (TIM3 tick), T7 (OLED), T15 (unlock), T23 (UART DMA), NONE")
+set_property(CACHE DUALKEY_TESTPIN PROPERTY STRINGS T3 T7 T15 T23 NONE)
 option(DUALKEY_DEMO_BSP "Step B bring-up demo loop instead of the application" OFF)
 
 set(CMAKE_C_STANDARD 11)
@@ -87,6 +87,7 @@ set(DUALKEY_SOURCES
     bsp/reset_cause.c
     bsp/testpin.c
     bsp/tick_tim3.c
+    bsp/usart1_io.c
     bsp/ts_tim4.c
     devices/buzzer.c
     devices/font5x7.c
@@ -99,8 +100,10 @@ set(DUALKEY_SOURCES
     app/event_queue.c
     app/iso14443a.c
     app/key_debounce.c
+    app/line_rx.c
     app/protocol.c
     app/supply_mon.c
+    app/tx_queue.c
     app/ui_text.c
     startup/startup_stm32f103xb.s)
 
