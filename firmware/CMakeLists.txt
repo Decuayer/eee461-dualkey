@@ -75,6 +75,7 @@ set(DUALKEY_SOURCES
     bsp/adc1.c
     bsp/afio.c
     bsp/clock.c
+    bsp/crc_hw.c
     bsp/exti.c
     bsp/gpio.c
     bsp/irq_cm3.c

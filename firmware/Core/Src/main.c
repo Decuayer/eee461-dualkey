@@ -19,6 +19,7 @@
 #include "exti.h"
 #include "gpio.h"
 #include "leds.h"
+#include "port_crc32.h"
 #include "port_reset.h"
 #include "port_time.h"
 #include "port_uart.h"
@@ -89,6 +90,19 @@ int main(void)
     const size_t n = proto_build_evt(frame, sizeof frame, port_time_ms(), EVT_BOOT,
                                      EVT_ID_NONE, proto_reset_cause_str(reset_cause));
     port_uart_write(frame, n);
+
+#ifdef DUALKEY_DEMO_BSP
+    {   /* Step B demo: CRC unit self-test against the host reference vector */
+        static const uint32_t w = 0x12345678u;
+        static const char ok[] = "CRC unit OK\r\n";
+        static const char bad[] = "CRC unit FAIL\r\n";
+        if (port_crc32_words(&w, 1u) == 0xDF8A8A2Bu) {
+            port_uart_write(ok, sizeof ok - 1u);
+        } else {
+            port_uart_write(bad, sizeof bad - 1u);
+        }
+    }
+#endif
 
     uint32_t next_adc_ms = port_time_ms();
     for (;;) {
