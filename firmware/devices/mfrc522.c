@@ -83,6 +83,27 @@ static uint8_t rd(uint8_t reg)
     return rx[1];
 }
 
+/* FIFO burst read (datasheet 8.1.2.1, table 7): MOSI = addr, addr, ..., addr, 0x00;
+ * MISO byte i+1 = the i-th FIFO byte. One NSS frame for the whole response instead of
+ * n frames. (Also what the Wokwi MFRC522 model needs: with one 2-byte frame per FIFO
+ * byte it popped two bytes per read and the UID came back as bytes 0, 2, 4.) */
+static void rd_fifo(uint8_t *dst, uint8_t n)
+{
+    uint8_t tx[RC_FIFO_SIZE + 1u];
+    uint8_t rx[RC_FIFO_SIZE + 1u];
+    const uint8_t a = (uint8_t)(0x80u | ((REG_FIFODATA << 1) & 0x7Eu));
+    for (uint8_t i = 0u; i < n; i++) {
+        tx[i] = a;
+    }
+    tx[n] = 0x00u;
+    if (!spi1_xfer(tx, rx, (uint16_t)(n + 1u))) {
+        s_bus_ok = false;
+    }
+    for (uint8_t i = 0u; i < n; i++) {
+        dst[i] = rx[i + 1u];
+    }
+}
+
 bool mfrc522_init(uint8_t *version)
 {
     RCC->APB2ENR |= RCC_APB2ENR_IOPBEN;
@@ -172,8 +193,12 @@ pcd_status_t port_pcd_transceive(const uint8_t *tx, uint8_t tx_len, uint8_t tx_l
         return PCD_ERROR;
     }
     const uint8_t n = (uint8_t)(rd(REG_FIFOLEVEL) & 0x7Fu);
-    for (uint8_t i = 0u; (i < n) && (i < rx_cap); i++) {
-        rx[i] = rd(REG_FIFODATA);
+    uint8_t take = (n < rx_cap) ? n : rx_cap;
+    if (take > RC_FIFO_SIZE) {
+        take = RC_FIFO_SIZE;
+    }
+    if (take > 0u) {
+        rd_fifo(rx, take);
     }
     *rx_len = n;
     return s_bus_ok ? PCD_OK : PCD_ERROR;
