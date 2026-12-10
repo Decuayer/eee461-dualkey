@@ -98,6 +98,7 @@ set(DUALKEY_SOURCES
     devices/oled_fb.c
     devices/servo.c
     devices/ssd1306.c
+    app/access_fsm.c
     app/auth.c
     app/event_queue.c
     app/iso14443a.c
