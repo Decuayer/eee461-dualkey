@@ -35,6 +35,7 @@ docs/slides/*.pdf
 *.synctex.gz
 *.toc
 *.nav
+*.vrb
 *.snm
 *.out
 docs/report/*.log
