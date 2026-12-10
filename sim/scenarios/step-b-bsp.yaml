@@ -1,8 +1,10 @@
 # DualKey Step B bring-up (wokwi-cli, needs WOKWI_CLI_TOKEN), sim-demo build:
-#   wokwi-cli sim --scenario scenarios/step-b-bsp.yaml --timeout 15000
+#   cd sim && wokwi-cli . --scenario scenarios/step-b-bsp.yaml --timeout 15000
 # Covers: banner, BOOT frame, CRC unit self-test (T-9 CRC part), ADC line (T-14 path),
-# exit button -> EXIT frame (T-12 path), relock after 5 s (FR-4 timing path),
-# door switch -> DOOR frames.
+# exit button -> exactly one EXIT frame per press incl. release bounce (T-12 path),
+# relock after 5 s (FR-4 timing path), door switch -> DOOR frame.
+# Control names: pushbutton "pressed" (documented); slide switch "value" (undocumented,
+# found by probing: 0 moves it to the left = PA1 low = door closed).
 name: Step B - BSP bring-up
 version: 1
 steps:
@@ -12,17 +14,19 @@ steps:
   - wait-serial: '5V '
   - set-control:
       part-id: btn_exit
-      control: pressed
+      name: pressed
       value: 1
+  - wait-serial: ',EXIT,-,OK*'
   - delay: 100ms
   - set-control:
       part-id: btn_exit
-      control: pressed
+      name: pressed
       value: 0
-  - wait-serial: ',EXIT,-,OK*'
+  # wait-serial cannot assert absence: "one EXIT per press" is checked in the serial
+  # log (sim/README or docs/STATUS.md sim results), not by this step.
   - wait-serial: ',RELOCK,-,OK*'
   - set-control:
       part-id: sw_door
-      control: position
+      name: value
       value: 0
   - wait-serial: ',DOOR,-,'

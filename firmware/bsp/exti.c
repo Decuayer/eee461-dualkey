@@ -8,8 +8,9 @@
  * RM0008 9.4.3 AFIO_EXTICR1: EXTI0[3:0] / EXTI1[7:4] = 0000 selects port A.
  * RM0008 10.3 EXTI: IMR (unmask), FTSR/RTSR (edges), PR is rc_w1: write 1 to clear.
  * Inputs: PA0/PA1 input with pull-up (CNF = 10, ODR = 1), 100 nF on the board (6.4).
- * Exit (NVIC prio 1): first falling edge accepted immediately, then 30 ms lock-out
- * (app/lockout.h) using the TIM4 time. Door (NVIC prio 3): MC-38 closes with the
+ * Exit (NVIC prio 1): a falling edge is accepted immediately if the button was seen
+ * released for 30 ms (3 TIM3 ticks, exti_tick_10ms); this is the proposal's 30 ms
+ * lock-out, measured from release instead of from the press (app/lockout.h). Door (NVIC prio 3): MC-38 closes with the
  * magnet present -> PA1 low = door closed, high = open. Every edge reads the level
  * and only a change is posted, so contact bounce gives at most a few alternating
  * events and the last one always matches the final level.
@@ -20,6 +21,7 @@
 #include "config.h"
 #include "gpio.h"
 #include "lockout.h"
+#include "port_irq.h"
 #include "stm32f1xx.h"
 #include "ts_tim4.h"
 
@@ -27,9 +29,10 @@
 #define DOOR_PIN       1u
 #define EXTI0_PRIO     1u
 #define EXTI1_PRIO     3u
+#define EXIT_ARM_TICKS ((uint8_t)(CFG_EXIT_LOCKOUT_MS / CFG_TICK_MS))
 
 static event_queue_t *s_q;
-static lockout_t s_exit_lock;
+static press_arm_t s_exit_arm;     /* armed by exti_tick_10ms(), taken by EXTI0 */
 static volatile uint8_t s_door_level;   /* last posted level: 1 open, 0 closed */
 
 void exti_init(event_queue_t *q)
@@ -60,6 +63,14 @@ void exti_init(event_queue_t *q)
     NVIC_EnableIRQ(EXTI1_IRQn);
 }
 
+void exti_tick_10ms(void)
+{
+    const bool high = gpio_read(GPIOA, EXIT_PIN) != 0u;
+    const uint32_t pm = port_irq_save();          /* EXTI0 (prio 1) may pre-empt */
+    press_arm_tick(&s_exit_arm, high, EXIT_ARM_TICKS);
+    port_irq_restore(pm);
+}
+
 bool exti_door_is_open(void)
 {
     return gpio_read(GPIOA, DOOR_PIN) != 0u;
@@ -69,7 +80,7 @@ void EXTI0_IRQHandler(void)
 {
     EXTI->PR = EXTI_PR_PR0;
     const uint32_t now = ts_now_ms();
-    if (lockout_accept(&s_exit_lock, now, CFG_EXIT_LOCKOUT_MS)) {
+    if (press_arm_take(&s_exit_arm)) {
         const event_t ev = { EV_EXIT, 0u, 0u, now };
         (void)eq_push(s_q, &ev);   /* a full queue is counted in eq_dropped() */
     }

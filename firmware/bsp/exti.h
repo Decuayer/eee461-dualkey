@@ -15,4 +15,7 @@
 void exti_init(event_queue_t *q);
 bool exti_door_is_open(void);     /* current reed level (true = open) */
 
+/* TIM3 tick (10 ms): arms the exit button after 30 ms released (app/lockout.h). */
+void exti_tick_10ms(void);
+
 #endif /* DUALKEY_EXTI_H */
