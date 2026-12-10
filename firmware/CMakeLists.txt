@@ -86,6 +86,7 @@ set(DUALKEY_SOURCES
     bsp/pwm_tim1.c
     bsp/pwm_tim2.c
     bsp/reset_cause.c
+    bsp/stack_mark.c
     bsp/testpin.c
     bsp/tick_tim3.c
     bsp/usart1_io.c
@@ -111,6 +112,13 @@ set(DUALKEY_SOURCES
     app/uart_cmd.c
     app/ui_text.c
     startup/startup_stm32f103xb.s)
+
+# Behaviour on top of main.c (Core/Inc/runner.h): exactly one of the two.
+if(DUALKEY_DEMO_BSP)
+  list(APPEND DUALKEY_SOURCES Core/Src/demo_bsp.c)
+else()
+  list(APPEND DUALKEY_SOURCES Core/Src/app_run.c)
+endif()
 
 add_executable(dualkey ${DUALKEY_SOURCES})
 set_target_properties(dualkey PROPERTIES SUFFIX ".elf")

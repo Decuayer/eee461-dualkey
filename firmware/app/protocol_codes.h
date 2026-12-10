@@ -51,7 +51,12 @@
 #define EVT_ENROL           "ENROL"    /* id Uxx (new); result OK                */
 #define EVT_DELETE          "DELETE"   /* id Uxx;  result OK                     */
 #define EVT_STORE           "STORE"    /* id "-";  result PAGE_A / PAGE_B / EMPTY / CRC_FAIL */
+#define   RES_STORE_PAGE_A   "PAGE_A"
+#define   RES_STORE_PAGE_B   "PAGE_B"
+#define   RES_STORE_EMPTY    "EMPTY"
+#define   RES_STORE_CRC_FAIL "CRC_FAIL"
 #define EVT_TXOVF           "TXOVF"    /* id "-";  result DROP:<n> (frames lost) */
+#define   RES_DROP_PREFIX   "DROP:"    /*   followed by the count                 */
 #define RES_OK              "OK"
 
 /* ---- Admin commands (PC -> MCU), accepted only in ADMIN state ------------ */

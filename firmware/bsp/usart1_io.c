@@ -110,6 +110,11 @@ uint32_t port_uart_tx_dropped(void)
     return s_txq.dropped;
 }
 
+uint32_t port_uart_tx_free(void)
+{
+    return txq_free(&s_txq);
+}
+
 uint32_t usart1_io_tx_errors(void)
 {
     return s_tx_errors;

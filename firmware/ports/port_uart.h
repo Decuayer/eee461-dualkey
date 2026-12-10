@@ -19,6 +19,8 @@ bool port_uart_write(const char *data, size_t len);
 
 /* Frames lost because the TX queue was full, since boot. */
 uint32_t port_uart_tx_dropped(void);
+/* Free frame slots in the TX queue. */
+uint32_t port_uart_tx_free(void);
 
 /* Take a received command line (starts with '$', no CR/LF) if one is ready.
  * *too_long = the line was longer than the buffer (reply NAK,TOO_LONG). */
