@@ -10,10 +10,11 @@
  * Inputs: PA0/PA1 input with pull-up (CNF = 10, ODR = 1), 100 nF on the board (6.4).
  * Exit (NVIC prio 1): a falling edge is accepted immediately if the button was seen
  * released for 30 ms (3 TIM3 ticks, exti_tick_10ms); this is the proposal's 30 ms
- * lock-out, measured from release instead of from the press (app/lockout.h). Door (NVIC prio 3): MC-38 closes with the
- * magnet present -> PA1 low = door closed, high = open. Every edge reads the level
- * and only a change is posted, so contact bounce gives at most a few alternating
- * events and the last one always matches the final level.
+ * lock-out, measured from release instead of from the press (app/lockout.h).
+ * Door (NVIC prio 3): MC-38 closes with the magnet present -> PA1 low = door closed,
+ * high = open. Every edge reads the level and only a change is posted: contact bounce
+ * that passes the 100 nF filter gives alternating events, the last one always matches
+ * the final level.
  * Never blocks: read, compare, push, return.
  */
 #include "exti.h"

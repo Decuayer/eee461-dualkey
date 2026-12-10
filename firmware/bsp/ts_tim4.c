@@ -42,8 +42,13 @@ void ts_tim4_init(void)
 void TIM4_IRQHandler(void)
 {
     if ((TIM4->SR & TIM_SR_UIF) != 0u) {
-        TIM4->SR = ~TIM_SR_UIF;       /* rc_w0: clear UIF only, first thing in the ISR */
+        /* Atomic: a higher-priority ISR (EXTI0, TIM3, ...) that reads the time between
+         * the two lines would see neither UIF nor the new count and be 65 ms early. */
+        const uint32_t primask = __get_PRIMASK();
+        __disable_irq();
+        TIM4->SR = ~TIM_SR_UIF;       /* rc_w0: clear UIF only */
         s_overflows = s_overflows + 1u;
+        __set_PRIMASK(primask);
     }
 }
 
@@ -51,9 +56,16 @@ uint64_t ts_now_us64(void)
 {
     const uint32_t primask = __get_PRIMASK();
     __disable_irq();
-    const uint32_t hi = s_overflows;
-    const uint16_t lo = (uint16_t)TIM4->CNT;
-    const bool uif = (TIM4->SR & TIM_SR_UIF) != 0u;
+    uint32_t hi;
+    uint16_t lo;
+    bool uif;
+    /* On hardware one pass is enough (IRQs are off). In Wokwi an ISR can still run inside
+     * a PRIMASK section; a changed count then means CNT and UIF do not belong to hi. */
+    do {
+        hi = s_overflows;
+        lo = (uint16_t)TIM4->CNT;
+        uif = (TIM4->SR & TIM_SR_UIF) != 0u;
+    } while (hi != s_overflows);
     __set_PRIMASK(primask);
     return ts_compose(hi, lo, uif);
 }

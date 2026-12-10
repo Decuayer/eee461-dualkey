@@ -52,16 +52,30 @@ frame. Voltages are therefore sent as `4.42V`, counters as `DROP:12`.
 | `DELETE` | `Uxx` | `OK` | user deleted | FR-9 (T-10) |
 | `STORE` | `-` | `PAGE_A` / `PAGE_B` / `EMPTY` / `CRC_FAIL` | at boot: which flash copy was loaded | FR-8 (T-9) |
 | `TXOVF` | `-` | `DROP:<n>` | TX queue overflowed; n = frames lost since boot | FR-10 |
+| `KEY` | `-` | `K0`..`K9`, `KA`..`KD`, `KSTAR`, `KHASH` | accepted key, **only** in the T-2 bench build (`-DDUALKEY_KEYLOG=ON`) | FR-2 (T-2) |
+
+The `KEY` frame exists only in the KEYLOG test build. That build prints
+`KEYLOG TEST BUILD` at boot and shows `KEYLOG` on the OLED; CMake refuses to combine it with
+the demo or release presets. Enrol only dummy PINs with it and reflash afterwards (NFR-8).
 
 ## Admin commands (PC → MCU), only in `ADMIN` state
+`ADMIN` is entered with the master card + master PIN (FR-9). While in `ADMIN`, every
+accepted command restarts the 30 s admin timeout; the board stays in `ADMIN` so a PC can
+enrol several users in one session (keypad enrolment returns to `IDLE` after one user).
+
 | command | reply |
 |---------|-------|
 | `$CMD,ADD,<uid_hex>,<pin>*CC` (UID 4 or 7 bytes = 8 or 14 hex digits, PIN 4 digits) | `$ACK,ADD,Uxx*CC` |
 | `$CMD,DEL,<idx>*CC` (idx `0`..`19` or `U05`) | `$ACK,DEL,Uxx*CC` |
 | `$CMD,LIST*CC` | `$ACK,LIST,<n>,Uxx,Uyy,...*CC` (indices only, no UIDs) |
+| `$CMD,HANG*CC` | `$ACK,HANG*CC`, then the main loop stops feeding the IWDG → reset after ≈1 s, next frame `BOOT,-,IWDG` (T-19 / NFR-6 test hook) |
 
 Errors: `$NAK,<err>*CC` with `err` ∈ `CRC`, `SYNTAX`, `NOT_ADMIN`, `FULL`, `DUP`,
-`RANGE`, `FLASH`, `TOO_LONG`. The PC waits up to 100 ms for the reply.
+`RANGE`, `MASTER`, `FLASH`, `TOO_LONG`. The PC waits up to 100 ms for the reply.
+Checked in this order: line too long → `TOO_LONG`; frame or CRC → `SYNTAX` / `CRC`;
+not in `ADMIN` → `NOT_ADMIN`; command fields → `SYNTAX`; user table → `FULL` / `DUP` /
+`RANGE` (no such user) / `MASTER` (a master cannot be deleted, so admin access is never
+lost) / `FLASH` (save failed, table unchanged).
 
 The PIN inside `$CMD,ADD` is the only place a PIN crosses the link (PC → MCU,
 never echoed). The logger masks it in `raw.log` / `frames.csv`

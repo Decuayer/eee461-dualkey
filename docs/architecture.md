@@ -41,7 +41,7 @@ in a short critical section that **restores** PRIMASK (`port_irq_save/restore`).
 | # | Decision | Reason |
 |---|---|---|
 | D1 | `SIM_BUILD` is the only sim switch. Differences: IWDG compiled out; PA8 AF push-pull instead of open-drain; **PA6 (SPI1 MISO) AF push-pull instead of input pull-up**; UART TX by TXE IRQ instead of DMA, OLED blocking, RAM user store | Wokwi has no DMA/IWDG/PWR/DBGMCU, flash programming undocumented, no pull-up model on PA8. PA6: Wokwi feeds SPI1's receiver only when the pin is in AF mode – its VCD showed the MFRC522 driving `0x92` on MISO while DR read `0x00` with PA6 as input (pull-up or floating). On hardware PA6 stays an input (RM0008 table 25, master MISO = input floating/pull-up); AF push-pull there could drive against the reader's MISO, so it is SIM-only |
-| D2 | TIM4 time = 16-bit counter + SW overflow count, read with IRQs off; `ts_compose()` resolves the wrap/UIF race | time stamps must never go backwards (NFR-1/2 measurements); host-tested over every ordering |
+| D2 | TIM4 time = 16-bit counter + SW overflow count, read with IRQs off; `ts_compose()` resolves the wrap/UIF race; UIF clear + count are atomic in the ISR, and the read repeats if the count changed (needed in Wokwi, where an ISR can run inside a PRIMASK section) | time stamps must never go backwards (NFR-1/2 measurements); host-tested over every ordering |
 | D3 | `t_ms` = TIM4 µs / 1000 (64-bit) | 32-bit µs wraps after 71 min; ms wraps after 49.7 days |
 | D4 | Buzzer requests start at the next TIM3 tick; all sequencer state lives in the ISR | burst length is then exactly N × 10 ms (FR-7 ±5 ms); no shared state → no lock |
 | D5 | ~~Exit button: first edge accepted at once, 30 ms lock-out after it~~ – superseded by D16 | – |
@@ -58,6 +58,11 @@ in a short critical section that **restores** PRIMASK (`port_irq_save/restore`).
 | D17 | MFRC522 FIFO read as one burst (`addr, addr, …, 0x00`, datasheet 8.1.2.1) | one NSS frame per response instead of one per byte; the Wokwi model also pops two FIFO bytes per 2-byte frame (UID came back as bytes 0, 2, 4) |
 | D18 | I2C1 write timeout 25 ms (was 10 ms) | 128 data bytes take 2.9 ms at 400 kHz; Wokwi clocks I2C at ~96 kHz whatever CCR says (11.6 ms per page). A missing display NACKs the address at once, so the timeout only bounds a stuck bus |
 | D12 | OLED: blocking HAL I2C transfer on hardware **and** sim, only pages whose bytes changed (frame buffer diff), flushed from the main loop after the events are handled | a key press changes 1 page (3 ms), worst case full frame 24 ms = proposal 7.3 budget; keeps the I2C1 BUSY errata (ES096 2.13.7) away from a DMA state machine. DMA (proposal "on hardware by DMA") is first on the drop list (§12) and would only shorten a loop pass that already meets NFR-1 |
+| D19 | `runner.h` splits behaviour from main.c: `app_run.c` (application) or `demo_bsp.c` (B/C demo), chosen by CMake | the demo build cannot contain access logic and the application runs unchanged in a host test |
+| D20 | First master: only while the user table is empty, the first card + PIN twice becomes U00 | no default PIN in the code; the board must be set up before it is installed |
+| D21 | FSM rules where the proposal is silent: PIN timeout counts from the last key; `#` with < 4 digits is a wrong PIN; one global fail counter, unknown cards do not count; door never opened → relock 5 s after unlock; alarm + door closed → relock at once; exit button ends LOCKOUT and clears the counter | one documented answer per case, all host-tested |
+| D22 | OLED: 3 failed flushes → bus recovery + re-init, retry every 5 s; blank after 30 s idle. RFID: 3 tries on a read error | proposal §7.5 error handling |
+| D23 | `DUALKEY_KEYLOG` sends key values for T-2; own preset, banner, OLED title; CMake error with demo/release | T-2 needs key values, NFR-8 forbids them in every other image |
 
 ## 5. Known limitations / to verify
 - Wokwi (checked 09.12 with wokwi-cli 0.29.1): HSE/PLL works (`clock_verify()` passes);

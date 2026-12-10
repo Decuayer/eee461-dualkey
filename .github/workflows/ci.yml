@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-24.04
     strategy:
       matrix:
-        preset: [hw-debug, hw-release, sim, hw-demo, sim-demo]
+        preset: [hw-debug, hw-release, sim, hw-demo, sim-demo, hw-keylog]
     steps:
       - uses: actions/checkout@v4
       - name: Install Arm GNU toolchain, CMake, Ninja

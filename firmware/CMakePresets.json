@@ -59,6 +59,16 @@
         "DUALKEY_SIM": "ON",
         "DUALKEY_DEMO_BSP": "ON"
       }
+    },
+    {
+      "name": "hw-keylog",
+      "inherits": "base",
+      "displayName": "T-2 keypad test ONLY: sends key values over UART",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "DUALKEY_SIM": "OFF",
+        "DUALKEY_KEYLOG": "ON"
+      }
     }
   ],
   "buildPresets": [
@@ -81,6 +91,10 @@
     {
       "name": "sim-demo",
       "configurePreset": "sim-demo"
+    },
+    {
+      "name": "hw-keylog",
+      "configurePreset": "hw-keylog"
     }
   ]
 }

@@ -1,7 +1,7 @@
 /*
  * DualKey - test_supply_mon.c
  * Origin: own.
- * Purpose: host tests for the 5 V conversion in app/supply_mon.c.
+ * Purpose: host tests for the 5 V conversion and warning hysteresis in app/supply_mon.c.
  * Requirements: FR-13, T-14.
  */
 #include "check.h"
@@ -20,5 +20,19 @@ int main(void)
         const uint32_t b = supply_raw_to_mv(r);
         CHECK(b >= a && (b - a) <= 2u);
     }
+
+    /* hysteresis: low below 4.50 V, ok again only above 4.60 V, each edge once */
+    bool low = false;
+    CHECK(supply_update(&low, 5000u) == SUPPLY_NO_CHANGE && !low);
+    CHECK(supply_update(&low, 4500u) == SUPPLY_NO_CHANGE && !low);
+    CHECK(supply_update(&low, 4499u) == SUPPLY_WENT_LOW && low);
+    CHECK(supply_update(&low, 4400u) == SUPPLY_NO_CHANGE && low);
+    CHECK(supply_update(&low, 4600u) == SUPPLY_NO_CHANGE && low);
+    CHECK(supply_update(&low, 4601u) == SUPPLY_RECOVERED && !low);
+    unsigned edges = 0u;
+    for (unsigned i = 0u; i < 100u; i++) {             /* noise of +-40 mV around 4.55 V */
+        edges += (supply_update(&low, 4550u + ((i % 2u) * 80u) - 40u) != SUPPLY_NO_CHANGE);
+    }
+    CHECK(edges == 0u);
     return CHECK_DONE();
 }

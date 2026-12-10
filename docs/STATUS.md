@@ -1,7 +1,7 @@
 # DualKey – project status
 
-Last update: **09.12.2026** (session 1, Step C merged, Wokwi sim checks of B/C done). Demo window from **21.12** (12 days), final
-report + code **31.12** (22 days). Spec: `docs/proposal/EEE461_Proposal_Cucu.pdf`.
+Last update: **10.12.2026** (Step D code complete on local branches, not pushed or merged). Demo window from **21.12** (11 days), final
+report + code **31.12** (21 days). Spec: `docs/proposal/EEE461_Proposal_Cucu.pdf`.
 
 ## 1. Audit at session start (09.12, `main` @ cf3c848)
 | Area | State found |
@@ -26,22 +26,22 @@ CI uses Arm GNU 14.2.Rel1 via `carlosperate/arm-none-eabi-gcc-action`. Later add
 |---|---|---|
 | FR-1 card UID | app/iso14443a, devices/mfrc522 | **done in code**: 4/7/10-byte UID, BCC + CRC_A, HLTA, 2 s filter; host-tested; range/time on bench |
 | FR-2 keypad 10 ms scan, debounce | bsp tick_tim3, devices/keypad, app/key_debounce | **done in code**: scan in tick, 2-sample debounce host-tested (T-2 model 160/160) |
-| FR-3 card + PIN | app/access_fsm, app/auth | not started (D) |
-| FR-4 servo + relock | bsp pwm_tim1, devices/servo | **TIM1 PWM done**; relock rule in FSM (D) |
-| FR-5 lockout | app/access_fsm | not started (D); constants in config.h |
-| FR-6 OLED, masked PIN | devices/ssd1306, oled_fb, font5x7, app/ui_text | **done in code**: masked field built from the digit count only; screens per state in D |
+| FR-3 card + PIN | app/access_fsm, app/auth | **done in code**, host-tested; T-4 on bench |
+| FR-4 servo + relock | bsp pwm_tim1, devices/servo, access_fsm | **done in code**: relock 5 s after door closed, never with an open door; T-5 on bench |
+| FR-5 lockout | app/access_fsm | **done in code**, host-tested (30 s, counter reset); T-6 on bench |
+| FR-6 OLED, masked PIN | devices/ssd1306, oled_fb, font5x7, app/ui_text | **done in code**: one screen line per state, masked field from the digit count only |
 | FR-7 beeps, LEDs | bsp pwm_tim2, devices/buzzer, leds | **done**, burst lengths host-tested |
-| FR-8 flash users, CRC-32 | bsp flash_hw, crc_hw, app/user_store | **CRC unit + host reference done**; flash + store in D |
-| FR-9 enrolment | app/uart_cmd, access_fsm | not started (D); commands defined in protocol.md |
-| FR-10 UART log, CRC-8 | app/protocol, Core/usart1 | **frame layer done + host-tested**, BOOT frame sent; DMA TX queue in D/E |
-| FR-11 exit button | bsp exti, app/lockout | **EXTI0 + release-armed 30 ms filter done** (D16, deviation 6); every-state rule in FSM (D) |
-| FR-12 door alarm | access_fsm, buzzer, bsp exti | EXTI1 door + 4 kHz alarm pattern done; FSM in D |
-| FR-13 5 V monitor | bsp adc1, app/supply_mon | **ADC1 + mV conversion done**; hysteresis/VLOW in D |
-| NFR-1/2 latency | whole chain, PB3 test pin | not started |
-| NFR-6 watchdog | bsp iwdg, reset_cause | **done** (IWDG 1.0 s + BOOT cause); hang command in D |
+| FR-8 flash users, CRC-32 | bsp flash_hw, crc_hw, app/user_store | **done in code**: pages A/B, power-cut cases host-tested on a flash model; real flash (T-9) hw-only |
+| FR-9 enrolment | app/uart_cmd, access_fsm | **done in code**: keypad (A add / B delete) and UART; T-10 on bench |
+| FR-10 UART log, CRC-8 | app/protocol, tx_queue, bsp usart1_io | **done in code**: DMA1 Ch4 TX queue, TXOVF; T-11, T-23 on bench |
+| FR-11 exit button | bsp exti, app/lockout, access_fsm | **done in code**: every state incl. LOCKOUT and ADMIN (host-tested) |
+| FR-12 door alarm | access_fsm, buzzer, bsp exti | **done in code**, host-tested; 15.0 s seen in sim |
+| FR-13 5 V monitor | bsp adc1, app/supply_mon | **done in code**: VLOW < 4.5 V, VOK > 4.6 V, host-tested |
+| NFR-1/2 latency | whole chain, PB3 test pin | probes T-7/T-15 in place; measure on bench |
+| NFR-6 watchdog | bsp iwdg, reset_cause, `$CMD,HANG` | **done in code**; T-19 on bench |
 | NFR-7 locked after reset | servo first after clock | **done**: first peripheral action, full first pulse |
-| NFR-8 no PIN leak | protocol guard | **`proto_build_evt` refuses 4-digit id/result, tested** |
-| NFR-9 48 KB / 16 KB | CMake size check | **enforced at every build** |
+| NFR-8 no PIN leak | protocol guard, buffer wiping, auth | **done in code**: line, event and PIN buffers wiped; whole-log PIN scan in test_app_run |
+| NFR-9 48 KB / 16 KB | CMake size check, bsp stack_mark | **enforced at every build**; 0xA5 stack watermark in `g_stack_used` (T-22) |
 
 ## 3. Done this session (Step A, branch `feature/skeleton` → `develop`)
 - Layout, CMake + toolchain file + presets (hw-debug, hw-release, sim), `-Werror` for own code.
@@ -156,16 +156,48 @@ bench result; the bench checklists stay open for the user. Run: `sim/run_checks.
 | C14 without reader / OLED | **sim pass** (partial) | `RC522 not found` / `OLED not found`, boot continues, one banner; IWDG part hw-only |
 | C15 loop health 5 min | hw-only | needs IWDG + real time; longest sim run 30 s without a second BOOT |
 
+## 3e. Step D (10.12, local branches, **not pushed, not merged**)
+Stacked: `feature/uart-dma` → `auth` → `user-store` → `uart-cmd` → `access-fsm` →
+`supply-mon` → `app-integration` → `keylog` (the last one contains everything).
+- Application in `Core/Src/app_run.c`, bring-up demo in `Core/Src/demo_bsp.c`, both behind
+  `Core/Inc/runner.h`; main.c keeps drivers and the super-loop.
+- User decisions: **first master** = first card tapped while the table is empty, PIN twice →
+  `U00`. **Admin keys**: `A` + card + PIN twice = add, `B` + index + `#` = delete, `*` or 30 s = leave;
+  U00 cannot be deleted.
+- **Time base bug fixed**: a higher-priority ISR could read the time inside the TIM4 ISR
+  between UIF clear and count and be 65.5 ms early (real hardware race, found by review).
+  In Wokwi the same jump also hit the main loop and caused a false PIN `TIMEOUT`, because an
+  ISR can run inside a PRIMASK section there (279 of 1.23 M sections measured; a simulator
+  defect). After the fix: 0 jumps in 1.43 M main-loop reads over 20 simulated seconds.
+- T-2 build: preset `hw-keylog`; CMake refuses it together with demo or release.
+- Host tests: 16 binaries, all pass (ASan/UBSan), `test_app_run` runs the real application end to end.
+
+Sizes (GCC 15.2.1, zero warnings): hw-debug 26176 B, hw-release 22432 B flash; RAM 7824 B incl. 2 KB stack.
+
+**Wokwi runs of Step D are incomplete.** The free plan's monthly CI quota ran out on 10.12.
+| Flow | Wokwi | Host (`test_app_run`, faked drivers) |
+|---|---|---|
+| First master, keypad enrolment, `GRANT` | sim seen (partial run: `ENROL,U00`, `ADMIN`, `ENROL,U01`, `GRANT,U01`; OLED `ENTER PIN * * * _`, `OPEN`) | pass |
+| Open door → alarm | sim seen: `GRANT` 10.050 s → `ALARM` 25.050 s (15.0 s) | pass |
+| Relock, wrong PIN, unknown card, cancel, delete | **not run** | pass |
+| Lockout 30 s, exit during lockout | **not run** (an earlier run stopped at the time base bug) | pass |
+| UART ADD/DEL/LIST/NAK | **not run** | pass |
+| B/C scenarios on the split demo build | sim pass (run before the time base fix, not repeated since) | – |
+
+Known limit: door edges are logged without debounce. Wokwi's switch bounce (about 30 edges in
+25 ms) overflowed the 16-frame TX queue once (`TXOVF,-,DROP:6`). The board has 100 nF on PA1,
+so check T-13 / D9 for more than one `DOOR` frame per movement.
+
 ## 4. Next (in order)
-1. User: Step B + C bench checklists (`docs/bringup/step-b-checklist.md`, `step-c-checklist.md`);
-   the hw-only rows of §3d are the ones the sim cannot cover.
-2. Step D (18.12) FSM/auth/user_store/uart_cmd/supply_mon on `feature/*` branches
-   (uart-dma, auth, user-store already committed locally), then Step E (20.12) integration.
+1. User: OK to push and merge the Step D branches (CI must be green first).
+2. User: Step B + C + D bench checklists (`docs/bringup/step-*-checklist.md`).
+3. Rest of the Wokwi runs (`sim/run_checks.sh all`) when the quota is back, or by hand in the
+   Wokwi editor / VS Code.
+4. Step E (20.12): bench fixes, latency tuning, test procedures, report.
 
 ## 5. Blocked / needs the user
-- **Hardware bring-up of Steps A–C**: B1–B16, C1–C15 on the bench. Not done by Claude.
-- T-2 KEYLOG build: approved by the user (`-DDUALKEY_KEYLOG=ON`, excluded from normal/demo
-  builds); implemented in Step D.
+- **Hardware bring-up of Steps A–D** on the bench. Not done by Claude.
+- **Wokwi CI quota** used up (free plan, monthly).
 - st-flash or STM32CubeProgrammer CLI on the Mac (or flash from CubeIDE).
 
 ## 6. Risks (dates against 21.12 demo / 31.12 deadline)

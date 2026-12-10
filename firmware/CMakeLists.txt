@@ -9,9 +9,14 @@ cmake_minimum_required(VERSION 3.22)
 project(dualkey VERSION 0.1.0 LANGUAGES C ASM)
 
 option(DUALKEY_SIM "Build for the Wokwi simulator (defines SIM_BUILD)" OFF)
-set(DUALKEY_TESTPIN "T3" CACHE STRING "PB3 timing probe: T3 (TIM3 tick), T7 (OLED), T15 (unlock), NONE")
-set_property(CACHE DUALKEY_TESTPIN PROPERTY STRINGS T3 T7 T15 NONE)
+set(DUALKEY_TESTPIN "T3" CACHE STRING "PB3 timing probe: T3 (TIM3 tick), T7 (OLED), T15 (unlock), T23 (UART DMA), NONE")
+set_property(CACHE DUALKEY_TESTPIN PROPERTY STRINGS T3 T7 T15 T23 NONE)
 option(DUALKEY_DEMO_BSP "Step B bring-up demo loop instead of the application" OFF)
+
+option(DUALKEY_KEYLOG "T-2 bench build ONLY: sends every key value over UART (breaks NFR-8)" OFF)
+if(DUALKEY_KEYLOG AND (DUALKEY_DEMO_BSP OR CMAKE_BUILD_TYPE STREQUAL "Release"))
+  message(FATAL_ERROR "DUALKEY_KEYLOG prints key values: not allowed in demo or release builds")
+endif()
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -33,7 +38,8 @@ add_compile_definitions(STM32F103xB USE_HAL_DRIVER HSE_VALUE=8000000U
                         $<$<BOOL:${DUALKEY_SIM}>:SIM_BUILD=1>
                         DUALKEY_FW_VERSION="${PROJECT_VERSION}"
                         DUALKEY_TESTPIN=TESTPIN_${DUALKEY_TESTPIN}
-                        $<$<BOOL:${DUALKEY_DEMO_BSP}>:DUALKEY_DEMO_BSP=1>)
+                        $<$<BOOL:${DUALKEY_DEMO_BSP}>:DUALKEY_DEMO_BSP=1>
+                        $<$<BOOL:${DUALKEY_KEYLOG}>:DUALKEY_KEYLOG=1>)
 
 set(CMSIS_INC
     ${CMAKE_CURRENT_SOURCE_DIR}/Drivers/CMSIS/Include
@@ -79,14 +85,17 @@ set(DUALKEY_SOURCES
     bsp/clock.c
     bsp/crc_hw.c
     bsp/exti.c
+    bsp/flash_hw.c
     bsp/gpio.c
     bsp/irq_cm3.c
     bsp/iwdg.c
     bsp/pwm_tim1.c
     bsp/pwm_tim2.c
     bsp/reset_cause.c
+    bsp/stack_mark.c
     bsp/testpin.c
     bsp/tick_tim3.c
+    bsp/usart1_io.c
     bsp/ts_tim4.c
     devices/buzzer.c
     devices/font5x7.c
@@ -96,13 +105,26 @@ set(DUALKEY_SOURCES
     devices/oled_fb.c
     devices/servo.c
     devices/ssd1306.c
+    app/access_fsm.c
+    app/auth.c
     app/event_queue.c
     app/iso14443a.c
     app/key_debounce.c
+    app/line_rx.c
     app/protocol.c
     app/supply_mon.c
+    app/tx_queue.c
+    app/user_store.c
+    app/uart_cmd.c
     app/ui_text.c
     startup/startup_stm32f103xb.s)
+
+# Behaviour on top of main.c (Core/Inc/runner.h): exactly one of the two.
+if(DUALKEY_DEMO_BSP)
+  list(APPEND DUALKEY_SOURCES Core/Src/demo_bsp.c)
+else()
+  list(APPEND DUALKEY_SOURCES Core/Src/app_run.c)
+endif()
 
 add_executable(dualkey ${DUALKEY_SOURCES})
 set_target_properties(dualkey PROPERTIES SUFFIX ".elf")

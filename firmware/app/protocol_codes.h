@@ -51,7 +51,14 @@
 #define EVT_ENROL           "ENROL"    /* id Uxx (new); result OK                */
 #define EVT_DELETE          "DELETE"   /* id Uxx;  result OK                     */
 #define EVT_STORE           "STORE"    /* id "-";  result PAGE_A / PAGE_B / EMPTY / CRC_FAIL */
+#define   RES_STORE_PAGE_A   "PAGE_A"
+#define   RES_STORE_PAGE_B   "PAGE_B"
+#define   RES_STORE_EMPTY    "EMPTY"
+#define   RES_STORE_CRC_FAIL "CRC_FAIL"
 #define EVT_TXOVF           "TXOVF"    /* id "-";  result DROP:<n> (frames lost) */
+#define   RES_DROP_PREFIX   "DROP:"    /*   followed by the count                 */
+#define EVT_KEY             "KEY"      /* T-2 KEYLOG test build only: id "-"; result K0..K9,
+                                          KA..KD, KSTAR, KHASH. Never in other builds (NFR-8) */
 #define RES_OK              "OK"
 
 /* ---- Admin commands (PC -> MCU), accepted only in ADMIN state ------------ */
@@ -59,6 +66,7 @@
 #define CMD_ADD             "ADD"      /* $CMD,ADD,<uid_hex>,<pin>*CC            */
 #define CMD_DEL             "DEL"      /* $CMD,DEL,<idx>*CC  (idx 0..19 or U05)  */
 #define CMD_LIST            "LIST"     /* $CMD,LIST*CC                            */
+#define CMD_HANG            "HANG"     /* $CMD,HANG*CC  T-19: stop feeding the IWDG */
 
 /* ---- Replies --------------------------------------------------------------
  * $ACK,ADD,Uxx*CC   $ACK,DEL,Uxx*CC   $ACK,LIST,<n>,Uxx,Uyy,...*CC
@@ -71,6 +79,7 @@
 #define NAK_FULL            "FULL"     /* 20 users already                        */
 #define NAK_DUP             "DUP"      /* UID already enrolled                    */
 #define NAK_RANGE           "RANGE"    /* index out of range / no such user       */
+#define NAK_MASTER          "MASTER"   /* DEL of a master user (keeps admin access) */
 #define NAK_FLASH           "FLASH"    /* flash program / verify failed           */
 #define NAK_TOO_LONG        "TOO_LONG" /* line longer than the RX buffer          */
 
