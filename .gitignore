@@ -25,3 +25,17 @@ __pycache__/
 # Wokwi run artefacts (logs, VCD, screenshots)
 sim/out/
 sim/*.vcd
+
+# LaTeX run artefacts (the PDFs are built from docs/report and docs/slides)
+docs/report/*.pdf
+docs/slides/*.pdf
+*.aux
+*.fdb_latexmk
+*.fls
+*.synctex.gz
+*.toc
+*.nav
+*.snm
+*.out
+docs/report/*.log
+docs/slides/*.log

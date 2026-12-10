@@ -1,0 +1,13 @@
+% DualKey - A/B user table (firmware/app/user_store.c). Origin: own.
+\begin{tikzpicture}
+\node[bx=gray!15, minimum width=2.1cm] (m) at (0,0) {magic\\\texttt{DKU1}};
+\node[bx=gray!15, minimum width=2.1cm, right=0 of m] (v) {version,\\count};
+\node[bx=orange!20, minimum width=2.1cm, right=0 of v] (s) {sequence};
+\node[bx=red!15, minimum width=2.1cm, right=0 of s] (c) {CRC-32};
+\node[bx=blue!10, minimum width=4.6cm, right=0 of c] (r) {20 records $\times$ 16 B\\UID, PIN hash, salt, flags};
+\draw[decorate,decoration={brace,amplitude=4pt}] ($(m.north west)+(0,0.1)$) -- node[lb,above=4pt]{one image: 84 words = 336 B} ($(r.north east)+(0,0.1)$);
+\node[bx=green!15, minimum width=4.4cm, minimum height=1.1cm] (a) at (1.2,-2.4) {page A, \texttt{0x0800F800}\\sequence 7 (active)};
+\node[bx=white, minimum width=4.4cm, minimum height=1.1cm] (b) at (9.4,-2.4) {page B, \texttt{0x0800FC00}\\sequence 6 (old)};
+\draw[ar] (a.east) -- node[lb,above]{save no.\ 8 goes to B} node[lb,below=3pt]{erase, program,\\read back, check CRC} (b.west);
+\node[lb, text width=12.6cm, below=0.35cm of $(a.south)!0.5!(b.south)$] {Power lost during the save: A is untouched and still valid. At boot the valid page with the newer sequence is used.};
+\end{tikzpicture}

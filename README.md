@@ -30,7 +30,8 @@ sim/          Wokwi files (diagram.json, wokwi.toml, scenarios/)
 scripts/      run_all_sim.sh (all Wokwi scenarios in one go)
 tools/logger/ Python UART logger (pyserial)
 tests/host/   PC unit tests for app/ (assert-style, ASan/UBSan)
-docs/         Proposal, STATUS, protocol, test log, report
+docs/         Proposal, STATUS, protocol, test log, bench plan; LaTeX drafts in report/ and
+              slides/ (`latexmk -pdf`), shared figures in figures/
 ```
 
 ## Build

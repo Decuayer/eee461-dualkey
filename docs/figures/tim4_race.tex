@@ -1,0 +1,9 @@
+% DualKey - TIM4 overflow race (firmware/bsp/ts_tim4.c, fixed in 648b46f). Origin: own.
+\begin{tikzpicture}
+\draw[ar] (0,0) -- (13.6,0) node[lb,right]{time};
+\foreach \x/\t in {1.2/{CNT wraps\\65535 $\to$ 0\\UIF = 1}, 4.2/{TIM4 ISR\\clears UIF}, 11.4/{TIM4 ISR\\count = count + 1}}
+  { \draw[thick] (\x,0.12) -- (\x,-0.12); \node[lb,below] at (\x,-0.15) {\t}; }
+\fill[red!12] (4.2,0.02) rectangle (11.4,0.5);
+\node[lb] at (7.8,0.26) {no UIF, old count};
+\node[bx=red!15, minimum width=7.2cm] at (7.8,1.0) {higher-priority ISR reads the time: \textbf{65.536 ms early}};
+\end{tikzpicture}

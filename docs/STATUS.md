@@ -212,6 +212,10 @@ Known limit: door edges are logged without debounce. Wokwi's switch bounce (abou
 25 ms) overflowed the 16-frame TX queue once (`TXOVF,-,DROP:6`). The board has 100 nF on PA1,
 so check T-13 / D9 for more than one `DOOR` frame per movement.
 
+## 3f. Report and slides
+First drafts (no earlier draft was in the repo): `docs/report/DualKey_Report.tex`,
+`docs/slides/DualKey_Slides.tex`, figures in `docs/figures/`. Every missing value is a yellow TODO.
+
 ## 4. Next (in order)
 1. User: bench day, `docs/bringup/bench-day-plan.md` (Steps B, C, D in about 2 hours).
 2. User: `scripts/run_all_sim.sh` once when the Wokwi quota is back (`--resume` continues after

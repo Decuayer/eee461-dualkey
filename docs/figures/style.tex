@@ -1,0 +1,10 @@
+% DualKey - shared TikZ styles for the report and the slides. Origin: own.
+\usetikzlibrary{positioning,arrows.meta,calc,fit,backgrounds,decorations.pathreplacing}
+\tikzset{
+  st/.style={draw, rounded corners=4pt, thick, align=center, font=\footnotesize, minimum width=2.5cm, minimum height=0.85cm, fill=#1},
+  st/.default=white,
+  bx/.style={draw, align=center, font=\footnotesize, minimum height=0.75cm, fill=#1},
+  bx/.default=white,
+  ar/.style={-{Stealth[length=2mm]}, thick},
+  lb/.style={font=\scriptsize, align=center, inner sep=1.5pt},
+}
