@@ -27,7 +27,7 @@ Claude does not mark PASS.
 | 0:35 | 4. Door, sound, supply | hw-demo | B10, B11, B12, B13; start B14 and leave it running | B12 near 0 mA |
 | 0:45 | 5. OLED and keypad | hw-demo | C1–C8 | 16 keys work, no digit on the OLED |
 | 0:55 | 6. Reader | hw-demo | C10, C12, C13, C11 if a 7-byte card is there; C14; B15 | card M and card U both read |
-| 1:05 | 7. Application, empty table | hw-debug | D1, D2, D3, D4 | both users listed after the power cycle |
+| 1:05 | 7. Application, empty table | hw-debug | D1, D2, D4, then D3 | master and user U01 both still work after the power cycle |
 | 1:15 | 8. Access | hw-debug | D5, D6, D7, D8 | never opens with a wrong PIN |
 | 1:30 | 9. Door and UART | hw-debug | D9, D10, D11, D12; then D14, D15 | `BOOT,-,IWDG` after `HANG` |
 | 1:40 | 10. Latency | probe-t15, probe-t7 | T-15 (`#` → PA8, 10 grants), C9 (key → OLED) | – |
