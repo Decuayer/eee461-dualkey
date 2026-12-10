@@ -11,7 +11,7 @@
 \usepackage{tikz}
 \input{../figures/style}
 \usepackage[hidelinks]{hyperref}
-\newcommand{\todo}[1]{\colorbox{yellow!50}{\textbf{TODO:} #1}}
+\newcommand{\todo}[1]{{\color{red!75!black}[\textbf{TODO} #1]}}
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
 \captionsetup{font=small,labelfont=bf}
 \setlist{nosep,leftmargin=*}
@@ -35,12 +35,29 @@ used at register level; the HAL is used only for the clock and for SPI1, I2C1 an
 \textbf{No hardware measurement has been made yet.} Results in this draft come from host tests and from
 the Wokwi simulator and are marked as such.
 
+\section{Introduction}
+Keys are copied and lost, and they leave no record. A card alone is better, but cheap MIFARE cards can be cloned. DualKey
+therefore asks for something the user has (card) and something the user knows (PIN).
+The proposal set five objectives:
+\begin{enumerate}[label=O\arabic*.]
+\item Read a card UID at 3~cm or more in less than 200~ms. \todo{T-1}
+\item Grant access only for card and matching PIN, 0 false accepts in 50 attempts. \todo{T-4}
+\item Send the unlock command less than 100~ms after the last PIN key; bolt open within 300~ms. \todo{T-15}
+\item Average supply current below 100~mA at 5~V. \todo{T-16}
+\item Keep 20 users over 20 power cycles. \todo{T-9}
+\end{enumerate}
+The scope has not changed: no Must, Should or Could feature has been dropped. Implementation differences are listed in
+Section~\ref{sec:dev}.
+
 \section{Requirements}
 The requirements FR-1..FR-13 and NFR-1..NFR-9 are those of the proposal. Table~\ref{tab:tests} links them to the tests.
 \todo{traceability matrix requirement $\to$ module $\to$ test $\to$ measured result}
 
 \section{Hardware}
-\todo{schematic, photo of the door model, bill of materials with real prices (planned 1294.79 TL)}
+Block diagram, pin map and power tree are those of the proposal; no pin has changed. PA8 is open-drain with a 4.7~k pull-up to 5~V, so the
+servo gets a 5~V signal without a level shifter.
+
+\todo{schematic, photos of the board and the door model, size and mass (T-17), planned and measured current (T-16)}
 
 \section{Firmware architecture}
 \begin{tabularx}{\textwidth}{@{}lLl@{}}
@@ -90,6 +107,22 @@ The main loop writes only the head counter and the interrupt only the tail count
 The PIN is stored as a salted 32-bit FNV-1a hash and compared in constant time. The OLED gets only the number of digits. The PIN, UART line and event
 buffers are wiped after use, and the frame builder refuses any field that looks like a PIN. FNV-1a is not a cryptographic hash: somebody
 with a flash dump can try all $10^4$ PINs. This is accepted and stated in the proposal.
+
+\subsection{Timing estimate}
+The proposal predicts at most 81~ms from the last PIN key to the unlock pulse (NFR-1, limit 100~ms) and 51~ms from the exit button
+(NFR-2, limit 60~ms). \todo{measured values from T-15 and T-12}
+
+\section{Communication and PC logger}
+Every event is one line, \code{\$EVT,<t\_ms>,<code>,<id>,<result>*CC}, with a CRC-8 (polynomial \code{0x07}) over the text between \code{\$} and \code{*}. In the ADMIN state
+the PC can send \code{\$CMD} lines (ADD, DEL, LIST, HANG); the board answers \code{\$ACK} or \code{\$NAK} with a reason.
+Users appear only as \code{U00}..\code{U19} and unknown cards with two UID bytes. The Python logger checks every CRC, writes a CSV file per test and masks PINs in ADD commands.
+\todo{log excerpt from the bench}
+
+\section{Simulation in Wokwi}
+One compile-time switch, \code{SIM\_BUILD}, covers everything Wokwi cannot do: no DMA (bytes are sent by the TXE interrupt), no watchdog, and no
+flash programming (the user table is kept in RAM). Its I2C clock is about 96~kHz instead of 400~kHz, so OLED latency cannot be
+judged there. The simulator still led to two firmware fixes: a second EXIT event caused by release bounce, and the clock
+problem of the next section. \code{scripts/run\_all\_sim.sh} repeats all scenarios.
 
 \section{Finding: the TIM4 overflow race}\label{sec:race}
 All timeouts use one clock: the 16-bit TIM4 counter at 1~MHz plus an overflow count kept by its interrupt.
@@ -155,7 +188,7 @@ T-22 memory & NFR-9 & \multicolumn{2}{l}{26.2 KB flash, 7.8 KB RAM (debug build)
 \includegraphics[width=0.3\textwidth]{../figures/sim-oled-open.png}
 \caption{OLED in Wokwi: masked PIN entry and the open state.}\end{figure}
 
-\section{Deviations from the proposal}
+\section{Deviations from the proposal}\label{sec:dev}
 \begin{enumerate}
 \item The example frame in the proposal ends with \code{*5A}; the correct CRC-8 is \code{05}.
 \item The event codes were not defined in the proposal; they are fixed in \code{docs/protocol.md}.
@@ -167,6 +200,20 @@ T-22 memory & NFR-9 & \multicolumn{2}{l}{26.2 KB flash, 7.8 KB RAM (debug build)
 \item All four keypad rows are scanned in each 10~ms tick; one row per tick would make the 20~ms debounce impossible.
 \item The OLED is written without DMA: only changed pages are sent, within the planned 24~ms.
 \end{enumerate}
+
+\section{Discussion}
+\todo{objectives met or not; risks from the proposal that occurred; defects found on the bench}
+
+\section{Ethics, safety and sustainability}
+Only 5~V and 3.3~V are used, with a fuse and a certified adapter. The exit button opens the bolt in every state. Stored data are card UIDs,
+salted PIN hashes and user numbers, no names; real use would fall under KVKK (Law No.~6698) and need information and consent. MIFARE UIDs can be
+cloned and the PIN hash is weak, so the prototype is not for real security use. The OLED is switched off after 30~s without input.
+
+\section{Cost and timeline}
+Planned cost: 1294.79~TL, limit 1500~TL. \todo{invoices (T-18)}
+
+Bring-up of the firmware started on 09.12 instead of 30.11, so tag v0.1 came late. Tag v0.5 (firmware integrated, not yet tested on
+hardware) was set on 10.12, planned for 20.12. \todo{actual hours against the planned 75 h}
 
 \section{Remaining work}
 Bench tests (Steps B, C, D in one session, then T-1 to T-22), one complete simulator run when the CI quota is available again,
@@ -187,4 +234,8 @@ documents; its commits carry a co-author line.
 \bibitem{rc} NXP, \emph{MFRC522 data sheet}.
 \bibitem{wokwi} Wokwi, \emph{Documentation}, \url{https://docs.wokwi.com}.
 \end{thebibliography}}
+
+\appendix
+\section{Appendices}
+\todo{A full test log (\code{docs/test-log.md}); B pin map; C protocol (\code{docs/protocol.md}); D user manual: enrol, delete, lockout; E source tree and build steps}
 \end{document}

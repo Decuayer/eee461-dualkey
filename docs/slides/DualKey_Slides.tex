@@ -26,6 +26,28 @@
 \vfill\todo{photo of the door model}
 \end{frame}
 
+\begin{frame}{Five objectives with numbers}
+\begin{tabular}{@{}lll@{}}\toprule
+ & Objective & Measured\\\midrule
+O1 & Card UID at 3 cm in less than 200 ms & \todo{T-1}\\
+O2 & 0 false accepts in 50 attempts & \todo{T-4}\\
+O3 & Unlock command in less than 100 ms, bolt open in 300 ms & \todo{T-15}\\
+O4 & Average current below 100 mA & \todo{T-16}\\
+O5 & 20 users kept over 20 power cycles & \todo{T-9}\\\bottomrule
+\end{tabular}
+\end{frame}
+
+\begin{frame}{Every part has its own peripheral}
+\begin{columns}[T]
+\column{0.58\textwidth}\small
+\begin{tabular}{@{}ll@{}}\toprule
+MFRC522 card reader & SPI1\\ SSD1306 OLED & I2C1\\ 4$\times$4 keypad & GPIO scan, TIM3\\ SG90 servo & TIM1 PWM, PA8\\
+Buzzer & TIM2 PWM\\ Exit button, door switch & EXTI0, EXTI1\\ 5 V monitor & ADC1\\ PC logger & USART1, DMA1\\\bottomrule
+\end{tabular}
+\column{0.36\textwidth}\todo{photo of the build}
+\end{columns}
+\end{frame}
+
 \begin{frame}{Interrupts capture, the main loop decides}
 \begin{columns}[T]
 \column{0.52\textwidth}
@@ -45,6 +67,20 @@ Flash & 26.2 of 48 KB\\ RAM & 7.8 of 16 KB\\\bottomrule\end{tabular}
 
 \begin{frame}{One state machine holds every access rule}
 \centering\resizebox{!}{0.78\textheight}{\input{../figures/fsm}}
+\end{frame}
+
+\begin{frame}[fragile]{Flash is programmed at register level}
+\begin{verbatim}
+FLASH->KEYR = 0x45670123;  FLASH->KEYR = 0xCDEF89AB;  /* unlock */
+FLASH->CR |= FLASH_CR_PG;
+for each half-word:
+    dst[i] = value;                  /* one 16-bit write */
+    wait until SR.BSY = 0, check SR.PGERR and SR.WRPRTERR
+\end{verbatim}
+\begin{itemize}
+\item Also register level: TIM1--4, EXTI, ADC, watchdog, CRC unit, DMA
+\item A CI script rejects any HAL call for these modules
+\end{itemize}
 \end{frame}
 
 \begin{frame}{A power cut during a save cannot destroy the user table}
@@ -83,6 +119,27 @@ Flash & 26.2 of 48 KB\\ RAM & 7.8 of 16 KB\\\bottomrule\end{tabular}
 \end{itemize}
 \vfill\centering\includegraphics[height=0.28\textheight]{../figures/sim-oled-pin.png}\quad\includegraphics[height=0.28\textheight]{../figures/sim-oled-open.png}
 \par\scriptsize OLED in Wokwi
+\end{frame}
+
+\begin{frame}{Timing, reliability and power on the bench}
+\begin{tabular}{@{}llll@{}}\toprule
+Test & Limit & Estimate & Measured\\\midrule
+T-15 last key to unlock pulse & 100 ms & 81 ms & \todo{}\\
+T-12 exit button to unlock pulse & 60 ms & 51 ms & \todo{}\\
+T-19 hang to reset & 0.8--1.7 s & 1.0 s & \todo{}\\
+T-16 average current & 100 mA & 70 mA & \todo{}\\\bottomrule
+\end{tabular}
+\vfill\todo{analyzer capture; scorecard T-1 to T-22}
+\end{frame}
+
+\begin{frame}{What I learned}
+\begin{itemize}\setlength{\itemsep}{8pt}
+\item A simulator can be wrong: measure before blaming the code or the tool
+\item Code without register access can be tested on the PC in seconds
+\item Filter a button from its release, not from its press
+\item Next: stronger PIN hash, card sector authentication, real-time clock
+\end{itemize}
+\vfill\todo{lessons from the bench}
 \end{frame}
 
 \begin{frame}{Demo}
