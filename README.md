@@ -27,6 +27,7 @@ firmware/     CMake firmware (source of truth): Core/ (HAL clock + bus init), bs
               (register-level), devices/ (own drivers), app/ (pure C), ports/,
               Drivers/ (vendored ST CMSIS + HAL, pinned versions in CLAUDE.md)
 sim/          Wokwi files (diagram.json, wokwi.toml, scenarios/)
+scripts/      run_all_sim.sh (all Wokwi scenarios in one go)
 tools/logger/ Python UART logger (pyserial)
 tests/host/   PC unit tests for app/ (assert-style, ASan/UBSan)
 docs/         Proposal, STATUS, protocol, test log, report
@@ -43,6 +44,10 @@ warning in own code or if flash > 48 KB / RAM > 16 KB (NFR-9).
 
 Host tests: `cmake -S tests/host -B build/host -G Ninja && cmake --build build/host && ctest --test-dir build/host`.
 Rules: `bash tools/check_rules.sh`. Logger tests: `python3 -m pytest tools/logger/tests`.
+
+Simulation: `scripts/run_all_sim.sh` builds both simulator images and runs every Wokwi scenario
+(needs `wokwi-cli` and `WOKWI_CLI_TOKEN`); `--resume` continues after a quota stop, `--vscode`
+prepares the same scenarios as step lists for the Wokwi VS Code extension.
 
 ## Milestones
 | Tag  | Date       | Content                      |
