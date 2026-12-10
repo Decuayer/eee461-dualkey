@@ -55,3 +55,9 @@ foreach(t test_protocol test_event_queue test_ts_compose test_buzzer test_lockou
   target_link_libraries(${t} PRIVATE dualkey_app dualkey_fakes)
   add_test(NAME ${t} COMMAND ${t})
 endforeach()
+
+# End-to-end: the application layer of main with faked drivers
+add_executable(test_app_run test_app_run.c ${FW}/Core/Src/app_run.c)
+target_include_directories(test_app_run PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../firmware/Core/Inc)
+target_link_libraries(test_app_run PRIVATE dualkey_app dualkey_fakes)
+add_test(NAME test_app_run COMMAND test_app_run)
