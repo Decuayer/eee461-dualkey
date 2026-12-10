@@ -6,7 +6,7 @@
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern,microtype}
 \usepackage[a4paper,margin=2cm]{geometry}
-\usepackage{amsmath,booktabs,tabularx,array,graphicx,caption,enumitem,fancyhdr}
+\usepackage{amsmath,booktabs,tabularx,xltabular,array,graphicx,caption,enumitem,fancyhdr}
 \usepackage[table]{xcolor}
 \usepackage{tikz}
 \input{../figures/style}
@@ -54,7 +54,7 @@ The requirements FR-1..FR-13 and NFR-1..NFR-9 are those of the proposal. Table~\
 \todo{traceability matrix requirement $\to$ module $\to$ test $\to$ measured result}
 
 \section{Hardware}
-Block diagram, pin map and power tree are those of the proposal; no pin has changed. PA8 is open-drain with a 4.7~k pull-up to 5~V, so the
+Pin map and power tree are those of the proposal; no pin has changed. The buzzer is a bare passive part switched by a BC547 transistor (1~k from PA2) instead of a module. PA8 is open-drain with a 4.7~k pull-up to 5~V, so the
 servo gets a 5~V signal without a level shifter.
 
 \todo{schematic, photos of the board and the door model, size and mass (T-17), planned and measured current (T-16)}
@@ -189,17 +189,28 @@ T-22 memory & NFR-9 & \multicolumn{2}{l}{26.2 KB flash, 7.8 KB RAM (debug build)
 \caption{OLED in Wokwi: masked PIN entry and the open state.}\end{figure}
 
 \section{Deviations from the proposal}\label{sec:dev}
-\begin{enumerate}
-\item The example frame in the proposal ends with \code{*5A}; the correct CRC-8 is \code{05}.
-\item The event codes were not defined in the proposal; they are fixed in \code{docs/protocol.md}.
-\item The watchdog reload register is 1249, which gives the planned 1250 counts (1.0~s).
-\item Own drivers are in \code{devices/}, because \code{drivers/} and ST's \code{Drivers/} are one folder on macOS.
-\item Frames can be up to 128 bytes long (reply to \code{LIST} with 20 users).
-\item Exit button: the 30~ms filter starts at release, not at the press. The first edge is still accepted at once; counting from the press let release bounce through as a second press.
-\item The 8 ADC samples are taken as one burst per second.
-\item All four keypad rows are scanned in each 10~ms tick; one row per tick would make the 20~ms debounce impossible.
-\item The OLED is written without DMA: only changed pages are sent, within the planned 24~ms.
-\end{enumerate}
+The scope is unchanged. Table~\ref{tab:dev} lists every difference in the implementation and the tests.
+
+{\small
+\begin{xltabular}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\caption{Deviations from the proposal.}\label{tab:dev}\\\toprule
+\textbf{Item} & \textbf{Proposal} & \textbf{As built} & \textbf{Reason}\\\midrule\endfirsthead
+\toprule\textbf{Item} & \textbf{Proposal} & \textbf{As built} & \textbf{Reason}\\\midrule\endhead
+\bottomrule\endlastfoot
+Exit button filter & 30~ms lock-out after the press & 30~ms released before the next press counts; first edge still acts at once & Release bounce came through as a second press\\
+SPI1 MISO (PA6) & One pin setup & Alternate-function mode only in \code{SIM\_BUILD}; input with pull-up on hardware & Wokwi feeds the SPI receiver only in this mode\\
+Buzzer & Passive buzzer module & Bare passive buzzer, BC547 with 1~k from PA2 & Module out of stock; firmware unchanged\\
+Test T-23 & Not planned & Added: UART transmit by DMA & The register-level DMA code had no test\\
+Build for T-2 & One firmware & Separate \code{hw-keylog} image that sends key values & The normal firmware never sends them (NFR-8)\\
+Example frame & Ends with \code{*5A} & Ends with \code{*05} & Correct CRC-8 of the text\\
+Event codes & Not defined & Defined in \code{docs/protocol.md} & Needed by firmware and logger\\
+Watchdog reload & 1250 & Register value 1249 & 1249 gives 1250 counts = 1.0~s\\
+Driver folder & \code{drivers/} & \code{devices/} & Same folder as ST's \code{Drivers/} on macOS\\
+Frame length & 48 bytes & Up to 128 bytes & Reply to \code{LIST} with 20 users\\
+ADC average & 8-sample average & 8 samples in one burst per second & Wording of the proposal left it open\\
+Keypad scan & One row per scan & All four rows in each 10~ms tick & 20~ms debounce would be impossible\\
+OLED transfer & DMA & Blocking, changed pages only & Within the planned 24~ms\\
+\end{xltabular}}
 
 \section{Discussion}
 \todo{objectives met or not; risks from the proposal that occurred; defects found on the bench}

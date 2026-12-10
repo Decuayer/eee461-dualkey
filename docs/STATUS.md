@@ -261,3 +261,13 @@ firmware integrated, **not** verified on hardware.
    is impossible).
 9. **OLED DMA** (§7.3 "on hardware it runs by DMA"): blocking transfer of changed pages
    only (D12); timing budget unchanged (≤ 24 ms, typical 3 ms). DMA is on the §12 drop list.
+10. **SPI1 MISO (PA6)**: alternate-function mode only in `SIM_BUILD`, because Wokwi feeds the SPI receiver only
+   then (D1). On hardware PA6 is an input with pull-up, as RM0008 asks for a master.
+11. **Buzzer**: bare passive buzzer driven by a BC547 with 1 k from PA2; the planned module was out of stock.
+   Same pin, timer and polarity (PA2 low = off), no firmware change. BOM and current budget change (T-16, T-18).
+12. **T-23 added**: the proposal had no test for the register-level DMA transmit.
+13. **`hw-keylog` build for T-2**: the normal firmware never sends key values (NFR-8), so T-2 needs its own
+   image. CMake refuses it together with the demo and release builds.
+
+Scope is unchanged (user, 10.12). Instrument for T-3, T-5, T-12, T-15: 24 MHz 8-channel USB logic analyzer with
+PulseView; procedure in `docs/test-procedures/T-03-05-12-15-analyzer.md`.

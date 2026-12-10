@@ -73,8 +73,9 @@ in a short critical section that **restores** PRIMASK (`port_irq_save/restore`).
   `tagPresent` (documented); slide switch `value` (undocumented, found by probing); the
   membrane keypad has **no** automation control → scenarios use `sim/diagram-keys.json`, the
   same 4×4 matrix built from 16 pushbuttons (`sim/tools/make_keys_diagram.py`).
-- The passive-buzzer module polarity is unknown: idle PA2 is low. If the module is active-low,
-  the transistor conducts at idle → check idle current on the bench (Step B checklist).
+- Buzzer: bare passive buzzer instead of the module (out of stock). 5 V – buzzer – BC547 collector, emitter to
+  GND, base from PA2 through 1 k. PA2 idles low = transistor off, so the firmware is unchanged. A magnetic
+  buzzer needs a flyback diode across it, a piezo one a parallel resistor (about 1 k). Idle and tone current: B12.
 - If `clock_verify()` fails, `Error_Handler` runs before the servo is initialised → bolt not
   driven (servo holds position, unpowered SG90 can be moved by hand). Only possible with a
   broken crystal; the BOOT frame would be missing as a symptom.
