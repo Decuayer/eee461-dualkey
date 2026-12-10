@@ -124,8 +124,12 @@ def main() -> int:
                         p.write(build_frame("ACK,LIST,2,U03,U07"))
                     elif fr.fields[:1] == ["ADD"] and len(fr.fields) == 3:
                         p.write(build_frame("ACK,ADD,U05"))
+                    elif fr.fields[:1] == ["DEL"] and fr.fields[1:] in (["0"], ["U00"]):
+                        p.write(build_frame("NAK,MASTER"))
                     elif fr.fields[:1] == ["DEL"] and len(fr.fields) == 2:
                         p.write(build_frame("ACK,DEL,U05"))
+                    elif fr.fields == ["HANG"]:
+                        p.write(build_frame("ACK,HANG"))
                     else:
                         p.write(build_frame("NAK,SYNTAX"))
                 time.sleep(0.005)

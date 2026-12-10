@@ -107,6 +107,7 @@ set(DUALKEY_SOURCES
     app/supply_mon.c
     app/tx_queue.c
     app/user_store.c
+    app/uart_cmd.c
     app/ui_text.c
     startup/startup_stm32f103xb.s)
 

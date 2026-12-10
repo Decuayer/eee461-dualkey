@@ -59,6 +59,7 @@
 #define CMD_ADD             "ADD"      /* $CMD,ADD,<uid_hex>,<pin>*CC            */
 #define CMD_DEL             "DEL"      /* $CMD,DEL,<idx>*CC  (idx 0..19 or U05)  */
 #define CMD_LIST            "LIST"     /* $CMD,LIST*CC                            */
+#define CMD_HANG            "HANG"     /* $CMD,HANG*CC  T-19: stop feeding the IWDG */
 
 /* ---- Replies --------------------------------------------------------------
  * $ACK,ADD,Uxx*CC   $ACK,DEL,Uxx*CC   $ACK,LIST,<n>,Uxx,Uyy,...*CC
@@ -71,6 +72,7 @@
 #define NAK_FULL            "FULL"     /* 20 users already                        */
 #define NAK_DUP             "DUP"      /* UID already enrolled                    */
 #define NAK_RANGE           "RANGE"    /* index out of range / no such user       */
+#define NAK_MASTER          "MASTER"   /* DEL of a master user (keeps admin access) */
 #define NAK_FLASH           "FLASH"    /* flash program / verify failed           */
 #define NAK_TOO_LONG        "TOO_LONG" /* line longer than the RX buffer          */
 
