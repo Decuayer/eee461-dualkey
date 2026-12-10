@@ -1,0 +1,190 @@
+% DualKey - final report, DRAFT. Origin: own.
+% Build: cd docs/report && latexmk -pdf DualKey_Report.tex
+% \todo{} marks every value that still has to be measured or written.
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage{amsmath,booktabs,tabularx,array,graphicx,caption,enumitem,fancyhdr}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\input{../figures/style}
+\usepackage[hidelinks]{hyperref}
+\newcommand{\todo}[1]{\colorbox{yellow!50}{\textbf{TODO:} #1}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\captionsetup{font=small,labelfont=bf}
+\setlist{nosep,leftmargin=*}
+\setlength{\parindent}{0pt}\setlength{\parskip}{4pt}
+\pagestyle{fancy}\fancyhf{}
+\lhead{\small EEE 461 -- DualKey final report}\rhead{\small DRAFT 10.12.2026}\cfoot{\small\thepage}
+\newcommand{\code}[1]{\texttt{\small #1}}
+
+\begin{document}
+\begin{center}
+{\Large\bfseries DualKey: A Two-Factor RFID and PIN Door Access Controller on STM32F103}\\[4pt]
+{EEE 461 Embedded System Design --- Final report (draft)}\\[2pt]
+Demir Cücü \quad\textbullet\quad \url{https://github.com/Decuayer/eee461-dualkey}
+\end{center}
+
+\section{Summary}
+DualKey opens a door only for a known MIFARE card \emph{and} the matching 4-digit PIN. The firmware for the
+STM32F103C8T6 is complete up to Step D: access state machine, PIN check, user table in flash, UART commands and log.
+It is written in C11 without an RTOS, dynamic memory or printf. Timers, EXTI, ADC, watchdog, CRC unit, flash and DMA are
+used at register level; the HAL is used only for the clock and for SPI1, I2C1 and USART1 transfers.
+\textbf{No hardware measurement has been made yet.} Results in this draft come from host tests and from
+the Wokwi simulator and are marked as such.
+
+\section{Requirements}
+The requirements FR-1..FR-13 and NFR-1..NFR-9 are those of the proposal. Table~\ref{tab:tests} links them to the tests.
+\todo{traceability matrix requirement $\to$ module $\to$ test $\to$ measured result}
+
+\section{Hardware}
+\todo{schematic, photo of the door model, bill of materials with real prices (planned 1294.79 TL)}
+
+\section{Firmware architecture}
+\begin{tabularx}{\textwidth}{@{}lLl@{}}
+\toprule
+\textbf{Layer} & \textbf{Content} & \textbf{Runs on the PC?}\\\midrule
+\code{Core/} & clock, bus init, main loop, \code{app\_run.c} (application) & \code{app\_run.c} only\\
+\code{bsp/} & register-level timers, EXTI, ADC, IWDG, CRC, flash, DMA & no\\
+\code{devices/} & MFRC522, SSD1306, keypad, servo, buzzer & pure logic\\
+\code{app/} & state machine, PIN hash, user store, protocol, ISO 14443A & yes, never includes register headers\\
+\code{ports/} & interfaces between \code{app/} and the hardware & replaced by fakes\\
+\bottomrule
+\end{tabularx}
+
+Interrupts only capture data and push an event into a 32-entry queue. The main loop handles events first, then polls
+the card reader every 100~ms, updates outputs and changed OLED pages, reads the supply voltage once per second, feeds the
+watchdog and sleeps until the next interrupt. After any reset, the locked servo pulse is the first peripheral action (NFR-7).
+
+\subsection{Access state machine}
+\begin{figure}[ht]\centering\resizebox{\textwidth}{!}{\input{../figures/fsm}}
+\caption{Access state machine (\code{app/access\_fsm.c}). The exit button opens the bolt from every state.}\label{fig:fsm}\end{figure}
+
+The state machine has no hardware access and gets the time as a parameter, so every transition is tested on the PC.
+Where the proposal left a case open, one rule was chosen and tested: the 10~s PIN timeout counts from the last key;
+\code{\#} with fewer than four digits is a wrong PIN; one fail counter is used for all users and unknown cards do not count;
+if the door is never opened, the bolt relocks 5~s after the grant. There is no default PIN: while the user table is empty, the first
+card with a PIN typed twice becomes the master \code{U00}. Master card and PIN open the ADMIN menu, not the door.
+
+\subsection{User table in flash}
+\begin{figure}[ht]\centering\resizebox{0.9\textwidth}{!}{\input{../figures/flash_ab}}
+\caption{User table image and the two flash pages.}\label{fig:flash}\end{figure}
+
+A save always writes the page that is not in use. Only after the new page has been read back with a correct CRC-32 does it become active.
+The host test cuts the power after every single half-word of a save; the old or the new table is always loaded,
+never a mixture. An erase stops the CPU for up to 40~ms, so saves happen only in the ADMIN and first-master states.
+\todo{T-9: 20 users, 20 power cycles, page A corrupted with the debugger}
+
+\subsection{UART transmit by DMA}
+\begin{figure}[ht]\centering\resizebox{0.95\textwidth}{!}{\input{../figures/dma_tx}}
+\caption{Log frames leave without blocking the main loop.}\label{fig:dma}\end{figure}
+
+A 48-byte frame takes $48\times10/115200 = 4.17$~ms on the line. DMA1 channel~4 sends it while the main loop continues.
+The main loop writes only the head counter and the interrupt only the tail counter of the queue, so the queue itself needs no lock; only the check
+``is a transfer running'' is made with interrupts masked. If all 16 slots are full, the frame is dropped, counted and reported as
+\code{TXOVF,-,DROP:n}, so a loss is never silent (FR-10). \todo{T-23: frame time on PB3}
+
+\subsection{PIN protection}
+The PIN is stored as a salted 32-bit FNV-1a hash and compared in constant time. The OLED gets only the number of digits. The PIN, UART line and event
+buffers are wiped after use, and the frame builder refuses any field that looks like a PIN. FNV-1a is not a cryptographic hash: somebody
+with a flash dump can try all $10^4$ PINs. This is accepted and stated in the proposal.
+
+\section{Finding: the TIM4 overflow race}\label{sec:race}
+All timeouts use one clock: the 16-bit TIM4 counter at 1~MHz plus an overflow count kept by its interrupt.
+
+\textbf{Symptom.} In the first Wokwi run of the lockout scenario the board sent \code{DENY,U00,TIMEOUT} about 3~s after the previous
+event, although the PIN timeout is 10~s. The time stamp, 11206~ms, is $171 \times 65.536$~ms: exactly a TIM4 overflow.
+
+\textbf{Mechanism.} Timeouts are computed as \code{(uint32\_t)(now - since) >= limit}. If the clock steps back only once, \code{now - since} becomes a number
+close to $2^{32}$ and every timeout is over at once.
+
+\begin{figure}[ht]\centering\resizebox{0.95\textwidth}{!}{\input{../figures/tim4_race}}
+\caption{The window in the old TIM4 interrupt. An interrupt with higher priority (EXTI0, TIM3, EXTI1, USART1) sees neither the flag nor the new count.}\label{fig:race}\end{figure}
+
+\textbf{Two causes were separated by measurement.}
+\begin{enumerate}
+\item \emph{Firmware.} The interrupt cleared the flag and counted in two steps (Fig.~\ref{fig:race}). On real hardware this is possible, but latent:
+      only the time stamps taken in interrupts could be wrong, and no code reads them yet. It was found by review and has not been observed on hardware.
+\item \emph{Simulator.} The false timeout came from the main loop, which reads the clock with interrupts masked. A probe build counted
+      279 of 1.23~million masked sections in which an interrupt still ran. The ARMv7-M architecture does not allow this, so it is a defect of the simulator.
+\end{enumerate}
+
+\textbf{Fix.} Flag and count now change in one masked step, and the reader repeats if the count changed while it was reading.
+Before the fix a probe saw 7 backward steps in 4 simulated seconds; after it none in 1.43~million main-loop reads over 20~s. A first attempt, which only forced the
+result to be monotonic, made the error permanent and was rejected.
+
+\textbf{Lesson.} Simulation found a real weakness for the wrong reason. Without the probe, either the simulator would have been blamed and the
+firmware race kept, or the simulator defect would have been described as a hardware bug.
+
+\section{Tests and results}
+Host tests: 16 programs with 49\,298 checks, built with warnings as errors and run with address and undefined-behaviour sanitizers in CI. One of them runs the
+real application code from card to log frame. Table~\ref{tab:tests} shows the state on 10.12.2026.
+
+\begin{table}[ht]\centering\small
+\caption{Evidence per test. (*) = simulated before the fix of Section~\ref{sec:race}, rerun pending.}\label{tab:tests}
+\begin{tabularx}{\textwidth}{@{}llLLl@{}}
+\toprule
+\textbf{Test} & \textbf{Req.} & \textbf{Host} & \textbf{Wokwi} & \textbf{Bench}\\\midrule
+T-1 card & FR-1 & protocol tested & one card, 4 ms (*) & \todo{}\\
+T-2 keypad & FR-2 & model 160/160 & 37/37 keys (*) & \todo{}\\
+T-3 tick & FR-2 & -- & 9.980--10.020 ms (*) & \todo{}\\
+T-4 access & FR-3 & tested & grant seen; denials pending & \todo{}\\
+T-5 relock & FR-4 & 5000 ms & 600/1500 \textmu s (*); relock pending & \todo{}\\
+T-6 lockout & FR-5 & 30 s & pending & \todo{}\\
+T-7 OLED & FR-6 & masked field & masked field seen & \todo{}\\
+T-8 tones & FR-7 & burst lengths & 2.004 kHz, 100.0 ms (*) & \todo{}\\
+T-9 flash & FR-8 & power cut everywhere & not possible & \todo{}\\
+T-10 enrolment & FR-9 & tested & add seen; rest pending & \todo{}\\
+T-11 log & FR-10 & same bytes as logger & pending & \todo{}\\
+T-12 exit & FR-11, NFR-2 & every state & 10.8 ms (*) & \todo{}\\
+T-13 alarm & FR-12 & 15.000 s & 15.0 s & \todo{}\\
+T-14 supply & FR-13 & 4.5 / 4.6 V & ADC steps (*) & \todo{}\\
+T-15 latency & NFR-1 & -- & -- & \todo{}\\
+T-16..T-19 & NFR-3..6 & -- & not possible & \todo{}\\
+T-20 reset & NFR-7 & -- & locked pulse at 20.6 ms (*) & \todo{}\\
+T-21 PIN leak & NFR-8 & whole log scanned & no digit on OLED & \todo{}\\
+T-22 memory & NFR-9 & \multicolumn{2}{l}{26.2 KB flash, 7.8 KB RAM (debug build)} & \todo{}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[ht]\centering
+\includegraphics[width=0.3\textwidth]{../figures/sim-oled-pin.png}\qquad
+\includegraphics[width=0.3\textwidth]{../figures/sim-oled-open.png}
+\caption{OLED in Wokwi: masked PIN entry and the open state.}\end{figure}
+
+\section{Deviations from the proposal}
+\begin{enumerate}
+\item The example frame in the proposal ends with \code{*5A}; the correct CRC-8 is \code{05}.
+\item The event codes were not defined in the proposal; they are fixed in \code{docs/protocol.md}.
+\item The watchdog reload register is 1249, which gives the planned 1250 counts (1.0~s).
+\item Own drivers are in \code{devices/}, because \code{drivers/} and ST's \code{Drivers/} are one folder on macOS.
+\item Frames can be up to 128 bytes long (reply to \code{LIST} with 20 users).
+\item Exit button: the 30~ms filter starts at release, not at the press. The first edge is still accepted at once; counting from the press let release bounce through as a second press.
+\item The 8 ADC samples are taken as one burst per second.
+\item All four keypad rows are scanned in each 10~ms tick; one row per tick would make the 20~ms debounce impossible.
+\item The OLED is written without DMA: only changed pages are sent, within the planned 24~ms.
+\end{enumerate}
+
+\section{Remaining work}
+Bench tests (Steps B, C, D in one session, then T-1 to T-22), one complete simulator run when the CI quota is available again,
+and the measured timing against the estimates of the proposal.
+
+\todo{conclusion after the bench tests}
+
+\section*{Tools}
+CMake, Arm GNU toolchain, Wokwi, GitHub Actions, pyserial. The AI assistant Claude Code was used for writing firmware, tests and
+documents; its commits carry a co-author line.
+
+\todo{check the wording against the course rules}
+
+{\small\begin{thebibliography}{9}\setlength{\itemsep}{0pt}
+\bibitem{rm} STMicroelectronics, \emph{RM0008: STM32F10xxx reference manual}.
+\bibitem{pm} STMicroelectronics, \emph{PM0075: STM32F10xxx Flash memory microcontrollers programming manual}.
+\bibitem{arm} Arm, \emph{ARMv7-M Architecture Reference Manual}.
+\bibitem{rc} NXP, \emph{MFRC522 data sheet}.
+\bibitem{wokwi} Wokwi, \emph{Documentation}, \url{https://docs.wokwi.com}.
+\end{thebibliography}}
+\end{document}

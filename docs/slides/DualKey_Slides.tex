@@ -1,0 +1,100 @@
+% DualKey - presentation, DRAFT. Origin: own.
+% Build: cd docs/slides && latexmk -pdf DualKey_Slides.tex
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme{default}\usecolortheme{dove}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{\hfill\scriptsize\insertframenumber\hspace{1em}\vspace{0.6em}}
+\setbeamerfont{frametitle}{series=\bfseries,size=\Large}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,booktabs,tikz}
+\input{../figures/style}
+\newcommand{\todo}[1]{\colorbox{yellow!50}{\small\textbf{TODO:} #1}}
+\title{DualKey}
+\subtitle{Two-factor door access controller on STM32F103}
+\author{Demir Cücü}\date{EEE 461 Embedded System Design, December 2026 (draft)}
+\begin{document}
+\begin{frame}\titlepage\end{frame}
+
+\begin{frame}{A lost card must not open the door}
+\begin{itemize}\setlength{\itemsep}{8pt}
+\item Cheap MIFARE cards can be copied; a card alone is not enough
+\item DualKey asks for a \textbf{card and a 4-digit PIN}
+\item Three wrong PINs lock the keypad for 30 s
+\item The exit button always opens, in every state
+\item After any reset the bolt is locked within 1 s
+\end{itemize}
+\vfill\todo{photo of the door model}
+\end{frame}
+
+\begin{frame}{Interrupts capture, the main loop decides}
+\begin{columns}[T]
+\column{0.52\textwidth}
+\begin{itemize}\setlength{\itemsep}{6pt}
+\item No RTOS, no dynamic memory, no printf
+\item Interrupts push into a 32-entry event queue
+\item Register level: timers, EXTI, ADC, watchdog, CRC, flash, DMA
+\item HAL only for the clock and bus transfers
+\end{itemize}
+\column{0.42\textwidth}
+\small\begin{tabular}{@{}ll@{}}\toprule
+Layer & Tested on the PC\\\midrule
+\texttt{app/} & yes\\ \texttt{devices/} & logic only\\ \texttt{bsp/} & no\\\midrule
+Flash & 26.2 of 48 KB\\ RAM & 7.8 of 16 KB\\\bottomrule\end{tabular}
+\end{columns}
+\end{frame}
+
+\begin{frame}{One state machine holds every access rule}
+\centering\resizebox{!}{0.78\textheight}{\input{../figures/fsm}}
+\end{frame}
+
+\begin{frame}{A power cut during a save cannot destroy the user table}
+\centering\resizebox{0.86\textwidth}{!}{\input{../figures/flash_ab}}
+\par\medskip\small Host test: power cut after every half-word of a save. \todo{T-9 on the board}
+\end{frame}
+
+\begin{frame}{Log frames leave by DMA while the loop keeps running}
+\centering\resizebox{0.92\textwidth}{!}{\input{../figures/dma_tx}}
+\par\medskip\small 48 bytes = 4.17 ms on the line. \todo{T-23 on the board}
+\end{frame}
+
+\begin{frame}{A 10 s timeout fired after 3 s}
+\centering\resizebox{0.92\textwidth}{!}{\input{../figures/tim4_race}}
+\par\medskip
+\begin{itemize}\setlength{\itemsep}{4pt}
+\item It fired at 11206 ms = 171 $\times$ 65.536 ms, a TIM4 overflow
+\item One step back makes \texttt{now - since} almost $2^{32}$: every timeout is over
+\item Review found this window in my interrupt code: possible on hardware, not observed there
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Two causes, separated by measurement}
+\begin{columns}[T]
+\column{0.47\textwidth}\textbf{Firmware}\par\smallskip Flag cleared and overflow counted in two steps.\par\smallskip Fixed: one masked step.
+\column{0.47\textwidth}\textbf{Simulator}\par\smallskip An interrupt ran inside 279 of 1.23 million masked sections. ARMv7-M forbids this.\par\smallskip Fixed: the reader repeats if the count changed.
+\end{columns}
+\vfill\centering\begin{tabular}{@{}lrr@{}}\toprule & Simulated time & Steps back\\\midrule Before & 4 s & 7\\ After & 20 s & 0\\\bottomrule\end{tabular}
+\end{frame}
+
+\begin{frame}{Tested on the PC, partly simulated, not yet measured}
+\begin{itemize}\setlength{\itemsep}{8pt}
+\item \textbf{Host:} 16 test programs, all pass in CI; one runs the whole application
+\item \textbf{Wokwi:} enrolment, grant and door alarm seen; lockout, denials and UART still to run
+\item \textbf{Bench:} \todo{results of T-1 to T-22}
+\end{itemize}
+\vfill\centering\includegraphics[height=0.28\textheight]{../figures/sim-oled-pin.png}\quad\includegraphics[height=0.28\textheight]{../figures/sim-oled-open.png}
+\par\scriptsize OLED in Wokwi
+\end{frame}
+
+\begin{frame}{Demo}
+\begin{enumerate}\setlength{\itemsep}{4pt}
+\item Power on: bolt locked, BOOT frame
+\item Card and right PIN: bolt opens, latency on the analyzer
+\item Close the door: relock after 5 s
+\item Unknown card, wrong PIN: denied
+\item Three wrong PINs: lockout, exit button still opens
+\item Admin: add a card, delete it
+\item Power cut: users kept, bolt locked
+\item Supply current
+\end{enumerate}
+\end{frame}
+\end{document}
