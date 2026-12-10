@@ -36,25 +36,26 @@ Claude never marks a hardware or simulation test as passed. What already exists 
 **host** = PC test with faked drivers (CI). **sim** = Wokwi. **pending-sim** = scenario written,
 not run to that point. **pending-hw** = bench measurement missing; that is every test except T-18 and
 the size part of T-22.
+Analyzer steps and the serial fallback: `docs/test-procedures/T-03-05-12-15-analyzer.md`.
 (*) sim value measured **before** the TIM4 time fix 648b46f; rerun with `scripts/run_all_sim.sh`.
 
 | ID | Host evidence | Sim evidence | Still missing |
 |---|---|---|---|
 | T-1 | `test_iso14443a`: 4/7/10-byte UID, BCC, CRC_A, collision | 4-byte card read in about 4 ms (*) | pending-hw: 20/20 at 0–3 cm |
 | T-2 | `test_key_debounce`: model 160/160, no doubles | 37 presses → 37 keys (*) | pending-hw: KEYLOG run (D16) |
-| T-3 | timer constants checked at compile time | PB3 level 9.980–10.020 ms, n = 1256 (*) | pending-hw |
+| T-3 | timer constants checked at compile time | PB3 level 9.980–10.020 ms, n = 1256 (*) | pending-hw (USB analyzer) |
 | T-4 | `test_access_fsm`, `test_app_run`: only card + right PIN grants | `GRANT,U01,OK` once; deny cases pending-sim | pending-hw: 4 × 10 + 10 attempts |
-| T-5 | relock exactly 5000 ms after door closed | 600.0 / 1500.0 µs, first pulse 593.5 µs (*); relock after door closed pending-sim | pending-hw |
+| T-5 | relock exactly 5000 ms after door closed | 600.0 / 1500.0 µs, first pulse 593.5 µs (*); relock after door closed pending-sim | pending-hw (USB analyzer) |
 | T-6 | 30 s lockout, right PIN ignored | pending-sim | pending-hw |
 | T-7 | masked field built from the digit count (`test_oled`) | OLED shows `* * * _`, no digit | pending-hw: latency (I2C speed is wrong in Wokwi) |
 | T-8 | burst lengths 100 ms / 1 s (`test_buzzer`) | 2.004 kHz, 100.0 ms (*); 1 kHz deny tone not measured | pending-hw |
 | T-9 | `test_user_store`: 20 users, corrupt page → other page, power cut at every half-word | not possible (no flash model) | pending-hw |
 | T-10 | add/delete by keypad and UART, deleted card denied | keypad add seen; delete and UART pending-sim | pending-hw: time < 30 s |
 | T-11 | frames bit-identical to the Python logger | frames with CRC seen, 50 not counted | pending-hw |
-| T-12 | exit from every FSM state | PA0 → new pulse 10.8 ms, demo image (*); from LOCKOUT pending-sim | pending-hw |
+| T-12 | exit from every FSM state | PA0 → new pulse 10.8 ms, demo image (*); from LOCKOUT pending-sim | pending-hw (USB analyzer) |
 | T-13 | alarm exactly 15.000 s after opening | 15.0 s with the door already open at the grant | pending-hw |
 | T-14 | warn < 4.5 V, clear > 4.6 V | ADC reads 4.5 V and 5.0 V steps (*); `VLOW` frame not simulated | pending-hw |
-| T-15 | – | – | pending-hw: PB3 probe `T15` is in place |
+| T-15 | – | – | pending-hw (USB analyzer, PB3 probe `T15`) |
 | T-16 | – | – | pending-hw |
 | T-17 | – | – | pending-hw |
 | T-18 | – | – | invoices (planned 1294.79 TL) |

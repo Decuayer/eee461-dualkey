@@ -18,7 +18,7 @@ Write every measured value into the "Measured" column and send it back; Claude d
 | B9 | Exit bounce | press 10× quickly | one EXIT per press (no doubles closer than 30 ms) | |
 | B10 | Door reed | move magnet away / back | `DOOR,-,OPEN` / `DOOR,-,CLOSED`, last frame matches the real state | |
 | B11 | Buzzer frequency (T-8 partial) | LA on PA2 during the grant beep | 2.000 kHz ±2 %, each burst 100 ms ±5 ms, 50 ms gap | |
-| B12 | Buzzer idle current | DMM in series with the 5 V buzzer supply, idle | ≈ 0 mA. If tens of mA: module is active-low → tell Claude (invert idle level) | |
+| B12 | Buzzer idle current | DMM in series with the 5 V buzzer supply, idle | ≈ 0 mA (bare buzzer on a BC547, PA2 low = off). If tens of mA: transistor wired wrong or PA2 not low → unplug and check. Also write down the current during a tone: must stay < 100 mA (BC547 limit) | |
 | B13 | ADC (T-14 path) | bench supply 5.0 V then 4.5 V; logger | `5V 5.00V` ±0.05 V, `5V 4.50V` ±0.1 V; compare with DMM on the 5 V rail | |
 | B14 | IWDG not tripping | leave running 2 min | no second BOOT frame | |
 | B15 | Debugger halt | pause in CubeIDE for 5 s, resume | no IWDG reset (DBG_IWDG_STOP) | |
