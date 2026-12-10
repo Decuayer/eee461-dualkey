@@ -57,6 +57,8 @@
 #define   RES_STORE_CRC_FAIL "CRC_FAIL"
 #define EVT_TXOVF           "TXOVF"    /* id "-";  result DROP:<n> (frames lost) */
 #define   RES_DROP_PREFIX   "DROP:"    /*   followed by the count                 */
+#define EVT_KEY             "KEY"      /* T-2 KEYLOG test build only: id "-"; result K0..K9,
+                                          KA..KD, KSTAR, KHASH. Never in other builds (NFR-8) */
 #define RES_OK              "OK"
 
 /* ---- Admin commands (PC -> MCU), accepted only in ADMIN state ------------ */

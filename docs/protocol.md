@@ -52,6 +52,11 @@ frame. Voltages are therefore sent as `4.42V`, counters as `DROP:12`.
 | `DELETE` | `Uxx` | `OK` | user deleted | FR-9 (T-10) |
 | `STORE` | `-` | `PAGE_A` / `PAGE_B` / `EMPTY` / `CRC_FAIL` | at boot: which flash copy was loaded | FR-8 (T-9) |
 | `TXOVF` | `-` | `DROP:<n>` | TX queue overflowed; n = frames lost since boot | FR-10 |
+| `KEY` | `-` | `K0`..`K9`, `KA`..`KD`, `KSTAR`, `KHASH` | accepted key, **only** in the T-2 bench build (`-DDUALKEY_KEYLOG=ON`) | FR-2 (T-2) |
+
+The `KEY` frame exists only in the KEYLOG test build. That build prints
+`KEYLOG TEST BUILD` at boot and shows `KEYLOG` on the OLED; CMake refuses to combine it with
+the demo or release presets. Enrol only dummy PINs with it and reflash afterwards (NFR-8).
 
 ## Admin commands (PC → MCU), only in `ADMIN` state
 `ADMIN` is entered with the master card + master PIN (FR-9). While in `ADMIN`, every

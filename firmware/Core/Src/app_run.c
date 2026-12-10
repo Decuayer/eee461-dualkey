@@ -121,7 +121,11 @@ static void draw_supply(void)
 void runner_redraw(void)
 {
     const fsm_view_t v = fsm_view(&s_fsm, port_time_ms());
+#ifdef DUALKEY_KEYLOG
+    (void)fb_line(s_fb, 0u, 2u, FB_ALIGN_CENTER, "KEYLOG");   /* never mistaken for a real build */
+#else
     (void)fb_line(s_fb, 0u, 2u, FB_ALIGN_CENTER, "DUALKEY");
+#endif
     draw(&v);
     draw_supply();
 }
@@ -131,6 +135,22 @@ bool runner_display_on(void)
     return (uint32_t)(port_time_ms() - s_active_ms) < CFG_OLED_IDLE_OFF_MS;
 }
 
+#ifdef DUALKEY_KEYLOG
+/* T-2 only: which key was accepted. CMake refuses this in demo and release builds. */
+static void keylog(char key)
+{
+    char r[8] = "K";
+    if (key == '*') {
+        (void)put(r, 1u, "STAR");
+    } else if (key == '#') {
+        (void)put(r, 1u, "HASH");
+    } else {
+        r[1] = key;
+    }
+    log_evt(EVT_KEY, EVT_ID_NONE, r);
+}
+#endif
+
 /* ---- inputs --------------------------------------------------------------------- */
 
 void runner_init(oled_fb_t *fb, bool oled_ok, bool rfid_ok, uint8_t rc_ver)
@@ -138,6 +158,9 @@ void runner_init(oled_fb_t *fb, bool oled_ok, bool rfid_ok, uint8_t rc_ver)
     (void)oled_ok;
     (void)rc_ver;
     s_fb = fb;
+#ifdef DUALKEY_KEYLOG
+    log_text("KEYLOG TEST BUILD - key values are sent, use dummy PINs only");
+#endif
     if (!rfid_ok) {
         log_text("RC522 not found");
     }
@@ -197,6 +220,9 @@ void runner_event(const event_t *ev)
         apply(&o);
         break;
     case EV_KEY:
+#ifdef DUALKEY_KEYLOG
+        keylog((char)ev->arg);
+#endif
         fsm_key(&s_fsm, (char)ev->arg, now, &o);
         apply(&o);
         input_beep(&o, before);

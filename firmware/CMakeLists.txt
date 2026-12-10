@@ -13,6 +13,11 @@ set(DUALKEY_TESTPIN "T3" CACHE STRING "PB3 timing probe: T3 (TIM3 tick), T7 (OLE
 set_property(CACHE DUALKEY_TESTPIN PROPERTY STRINGS T3 T7 T15 T23 NONE)
 option(DUALKEY_DEMO_BSP "Step B bring-up demo loop instead of the application" OFF)
 
+option(DUALKEY_KEYLOG "T-2 bench build ONLY: sends every key value over UART (breaks NFR-8)" OFF)
+if(DUALKEY_KEYLOG AND (DUALKEY_DEMO_BSP OR CMAKE_BUILD_TYPE STREQUAL "Release"))
+  message(FATAL_ERROR "DUALKEY_KEYLOG prints key values: not allowed in demo or release builds")
+endif()
+
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
@@ -33,7 +38,8 @@ add_compile_definitions(STM32F103xB USE_HAL_DRIVER HSE_VALUE=8000000U
                         $<$<BOOL:${DUALKEY_SIM}>:SIM_BUILD=1>
                         DUALKEY_FW_VERSION="${PROJECT_VERSION}"
                         DUALKEY_TESTPIN=TESTPIN_${DUALKEY_TESTPIN}
-                        $<$<BOOL:${DUALKEY_DEMO_BSP}>:DUALKEY_DEMO_BSP=1>)
+                        $<$<BOOL:${DUALKEY_DEMO_BSP}>:DUALKEY_DEMO_BSP=1>
+                        $<$<BOOL:${DUALKEY_KEYLOG}>:DUALKEY_KEYLOG=1>)
 
 set(CMSIS_INC
     ${CMAKE_CURRENT_SOURCE_DIR}/Drivers/CMSIS/Include
