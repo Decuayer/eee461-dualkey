@@ -1,6 +1,6 @@
 # DualKey – project status
 
-Last update: **10.12.2026** (Step D merged into `develop` 656b358, CI green; Step D sim runs incomplete). Demo window from **21.12** (11 days), final
+Last update: **10.12.2026** (Steps A–D on `develop`, tag **v0.5**, CI green; Step D sim runs incomplete, no bench test yet). Demo window from **21.12** (11 days), final
 report + code **31.12** (21 days). Spec: `docs/proposal/EEE461_Proposal_Cucu.pdf`.
 
 ## 1. Audit at session start (09.12, `main` @ cf3c848)
@@ -213,10 +213,14 @@ Known limit: door edges are logged without debounce. Wokwi's switch bounce (abou
 so check T-13 / D9 for more than one `DOOR` frame per movement.
 
 ## 3f. Report and slides
-First drafts (no earlier draft was in the repo): `docs/report/DualKey_Report.tex`,
-`docs/slides/DualKey_Slides.tex`, figures in `docs/figures/`. Every missing value is a yellow TODO.
+Main source (the earlier outline, a Claude Doc, was merged in on 10.12): `docs/report/DualKey_Report.tex`,
+`docs/slides/DualKey_Slides.tex`, figures in `docs/figures/`. Every missing value is a TODO.
 
 ## 4. Next (in order)
+**Feature freeze (user, 10.12):** until the board arrives no new features; only fixes for problems found in
+sim or on the bench, STATUS and test log kept current, ask before merging. Tag **v0.5** = 87f9ab0:
+firmware integrated, **not** verified on hardware.
+
 1. User: bench day, `docs/bringup/bench-day-plan.md` (Steps B, C, D in about 2 hours).
 2. User: `scripts/run_all_sim.sh` once when the Wokwi quota is back (`--resume` continues after
    another quota stop; `--vscode` prepares the runs by hand).
