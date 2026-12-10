@@ -32,7 +32,9 @@ bool port_flash_erase(uint8_t page)
     s_erases++;
     if (g_flash_cut_erase != 0) {
         g_flash_cut_erase = 0;
-        memset(g_flash[page], 0xFF, sizeof g_flash[page] / 2u);
+        for (size_t i = 0u; i < PORT_FLASH_PAGE_WORDS; i++) {   /* first half of the page */
+            g_flash[page][i] = 0xFFFFu;
+        }
         return false;
     }
     memset(g_flash[page], 0xFF, sizeof g_flash[page]);
