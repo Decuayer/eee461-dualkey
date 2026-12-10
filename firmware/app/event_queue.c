@@ -45,6 +45,7 @@ bool eq_pop(event_queue_t *q, event_t *ev)
     const uint32_t pm = port_irq_save();
     if (q->head != q->tail) {
         *ev = q->buf[q->tail & EQ_MASK];
+        q->buf[q->tail & EQ_MASK].arg = 0u;    /* NFR-8: arg may be a PIN key */
         q->tail = q->tail + 1u;
         ok = true;
     }

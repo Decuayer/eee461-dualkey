@@ -123,6 +123,35 @@ static void test_lrx_too_long(void)
     CHECK(lrx_take(&s_l, out, 4u, &n, &tl) && n == 3u && strcmp(out, "$12") == 0);
 }
 
+/* NFR-8: after a line was taken no byte of it stays in the assembler. */
+static bool holds(const char *needle)
+{
+    const char *p = (const char *)&s_l;
+    const size_t n = strlen(needle);
+    for (size_t i = 0u; i + n <= sizeof s_l; i++) {
+        if (memcmp(&p[i], needle, n) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void test_lrx_wipes_pin(void)
+{
+    char out[PROTO_MAX_LINE];
+    size_t n = 0u;
+    bool tl = false;
+    lrx_init(&s_l);
+    feed("$CMD,ADD,11223344,2580*00\n");
+    CHECK(holds("2580"));
+    CHECK(lrx_take(&s_l, out, sizeof out, &n, &tl));
+    CHECK(!holds("2580") && !holds("258"));
+    feed("$CMD,ADD,11223344,2580$");             /* aborted by a new '$' */
+    CHECK(!holds("2580"));
+    feed("A\n$CMD,ADD,11223344,2580*00\n");      /* dropped: slot still full */
+    CHECK(!holds("2580"));
+}
+
 int main(void)
 {
     RUN(test_txq_fifo_and_full);
@@ -131,5 +160,6 @@ int main(void)
     RUN(test_lrx_basic);
     RUN(test_lrx_restart_and_drop);
     RUN(test_lrx_too_long);
+    RUN(test_lrx_wipes_pin);
     return CHECK_DONE();
 }

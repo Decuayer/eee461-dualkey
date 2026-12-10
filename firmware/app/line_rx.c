@@ -16,6 +16,7 @@ void lrx_init(line_rx_t *l)
 bool lrx_feed(line_rx_t *l, uint8_t byte)
 {
     if (byte == (uint8_t)'$') {                 /* (re)start: a new '$' wins */
+        memset(l->acc, 0, l->acc_len);          /* an aborted line may hold a PIN */
         l->in_line = true;
         l->acc_overflow = false;
         l->acc[0] = '$';
@@ -26,14 +27,18 @@ bool lrx_feed(line_rx_t *l, uint8_t byte)
         return false;
     }
     if ((byte == (uint8_t)'\r') || (byte == (uint8_t)'\n')) {
+        const uint32_t n = l->acc_len;
         l->in_line = false;
+        l->acc_len = 0u;
         if (l->ready_full) {
+            memset(l->acc, 0, n);
             l->dropped = l->dropped + 1u;
             return false;
         }
-        memcpy(l->ready, l->acc, l->acc_len);
-        l->ready[l->acc_len] = '\0';
-        l->ready_len = l->acc_len;
+        memcpy(l->ready, l->acc, n);
+        memset(l->acc, 0, n);                   /* NFR-8: no PIN left behind */
+        l->ready[n] = '\0';
+        l->ready_len = n;
         l->ready_too_long = l->acc_overflow;
         l->ready_full = true;                   /* publish last */
         return true;
@@ -57,6 +62,7 @@ bool lrx_take(line_rx_t *l, char *out, size_t cap, size_t *len, bool *too_long)
     }
     memcpy(out, l->ready, n);
     out[n] = '\0';
+    memset(l->ready, 0, sizeof l->ready);       /* NFR-8: $CMD,ADD carries a PIN */
     *len = n;
     *too_long = l->ready_too_long;
     l->ready_full = false;                      /* slot free for the ISR */
