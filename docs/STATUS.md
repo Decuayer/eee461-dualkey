@@ -116,6 +116,7 @@ bench result; the bench checklists stay open for the user. Run: `scripts/run_all
 > **Not rerun after the TIM4 time fix (648b46f).** Every B/C value below was measured before
 > that fix, the last time on 10.12 just before it. The fix changes how all time stamps are read, so
 > these rows count as *sim, rerun pending* until `scripts/run_all_sim.sh` has passed once.
+
 Fixes found by the sim:
 - Diagram: `board-ssd1306` pin names, 4.7 k I2C pull-ups, pot value, analyzer on SCK/MOSI/SCL;
   layout tidied (positions/wires only).
@@ -169,7 +170,8 @@ Branches `feature/uart-dma` → `auth` → `user-store` → `uart-cmd` → `acce
   `U00`. **Admin keys**: `A` + card + PIN twice = add, `B` + index + `#` = delete, `*` or 30 s = leave;
   U00 cannot be deleted.
 - **Time base bug fixed**: a higher-priority ISR could read the time inside the TIM4 ISR
-  between UIF clear and count and be 65.5 ms early (real hardware race, found by review).
+  between UIF clear and count and be 65.5 ms early. Found by review, never observed on hardware,
+  and latent there: only the ISR event stamps `ev.t_ms` could be wrong and no code reads them yet.
   In Wokwi the same jump also hit the main loop and caused a false PIN `TIMEOUT`, because an
   ISR can run inside a PRIMASK section there (279 of 1.23 M sections measured; a simulator
   defect). After the fix: 0 jumps in 1.43 M main-loop reads over 20 simulated seconds.

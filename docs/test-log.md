@@ -2,7 +2,8 @@
 
 Proposal §9 tests T-1..T-22, plus added tests (T-23..). Env: S = Wokwi, H = hardware,
 U = host unit test (PC). **Actual / Pass are filled from the user's measurements only**;
-Claude never marks a hardware or simulation test as passed. Evidence lives in
+Claude never marks a hardware or simulation test as passed. What already exists is in
+"Evidence so far" below; it does not fill the Pass column. Evidence lives in
 `docs/evidence/T-xx/`. Procedures: `docs/test-procedures/T-xx.md`.
 
 | ID | Requirement | Env | Expected (pass criterion) | Actual | Pass | Evidence |
@@ -31,8 +32,41 @@ Claude never marks a hardware or simulation test as passed. Evidence lives in
 | T-22 | NFR-9 | S | flash < 48 KB, RAM < 16 KB (map + 0xA5 stack watermark) | | | |
 | **T-23** (added) | FR-10, proposal §5.2 (DMA register-level) | H (+U) | USART1 TX by DMA1 Ch4: PB3 (T23 probe) high for exactly the frame time (48 B → 4.17 ms ±2 %); main loop keeps running during the transfer (PB3 T3 tick and keypad unaffected); 16-frame burst sent complete and in order; 17th+ frames counted in `TXOVF,DROP:<n>`; registers read back as configured | | | |
 
+## Evidence so far (10.12.2026, firmware = `develop` 656b358)
+**host** = PC test with faked drivers (CI). **sim** = Wokwi. **pending-sim** = scenario written,
+not run to that point. **pending-hw** = bench measurement missing; that is every test except T-18 and
+the size part of T-22.
+(*) sim value measured **before** the TIM4 time fix 648b46f; rerun with `scripts/run_all_sim.sh`.
+
+| ID | Host evidence | Sim evidence | Still missing |
+|---|---|---|---|
+| T-1 | `test_iso14443a`: 4/7/10-byte UID, BCC, CRC_A, collision | 4-byte card read in about 4 ms (*) | pending-hw: 20/20 at 0–3 cm |
+| T-2 | `test_key_debounce`: model 160/160, no doubles | 37 presses → 37 keys (*) | pending-hw: KEYLOG run (D16) |
+| T-3 | timer constants checked at compile time | PB3 level 9.980–10.020 ms, n = 1256 (*) | pending-hw |
+| T-4 | `test_access_fsm`, `test_app_run`: only card + right PIN grants | `GRANT,U01,OK` once; deny cases pending-sim | pending-hw: 4 × 10 + 10 attempts |
+| T-5 | relock exactly 5000 ms after door closed | 600.0 / 1500.0 µs, first pulse 593.5 µs (*); relock after door closed pending-sim | pending-hw |
+| T-6 | 30 s lockout, right PIN ignored | pending-sim | pending-hw |
+| T-7 | masked field built from the digit count (`test_oled`) | OLED shows `* * * _`, no digit | pending-hw: latency (I2C speed is wrong in Wokwi) |
+| T-8 | burst lengths 100 ms / 1 s (`test_buzzer`) | 2.004 kHz, 100.0 ms (*); 1 kHz deny tone not measured | pending-hw |
+| T-9 | `test_user_store`: 20 users, corrupt page → other page, power cut at every half-word | not possible (no flash model) | pending-hw |
+| T-10 | add/delete by keypad and UART, deleted card denied | keypad add seen; delete and UART pending-sim | pending-hw: time < 30 s |
+| T-11 | frames bit-identical to the Python logger | frames with CRC seen, 50 not counted | pending-hw |
+| T-12 | exit from every FSM state | PA0 → new pulse 10.8 ms, demo image (*); from LOCKOUT pending-sim | pending-hw |
+| T-13 | alarm exactly 15.000 s after opening | 15.0 s with the door already open at the grant | pending-hw |
+| T-14 | warn < 4.5 V, clear > 4.6 V | ADC reads 4.5 V and 5.0 V steps (*); `VLOW` frame not simulated | pending-hw |
+| T-15 | – | – | pending-hw: PB3 probe `T15` is in place |
+| T-16 | – | – | pending-hw |
+| T-17 | – | – | pending-hw |
+| T-18 | – | – | invoices (planned 1294.79 TL) |
+| T-19 | `HANG` command reply | not possible (no IWDG) | pending-hw |
+| T-20 | – | first LOCKED pulse 20.6 ms after reset (*) | pending-hw: power cut while unlocked |
+| T-21 | PIN scan over the complete `test_app_run` log; RX, event and PIN buffers wiped | OLED screenshots show no digit | pending-hw: the 50 frames of T-11 |
+| T-22 | build gate: 26176 B flash, 7824 B RAM incl. 2 KB stack reserve (hw-debug) | – | pending-hw: `g_stack_used` (D15) |
+| T-23 | `test_uart_queues`: order, overflow counter, wrap | not possible (no DMA) | pending-hw |
+
 ## Host unit tests (U) – run by CI on every push
 | Test binary | Covers |
 |---|---|
 | test_uart_queues | T-23 queue logic: FIFO order, full queue drop counter, counter wrap; RX line assembly, TOO_LONG |
+| test_app_run | T-4..T-6, T-10, T-12, T-13, T-21 flows on the real application code, drivers faked |
 | (all others) | see `tests/host/` headers |

@@ -9,7 +9,7 @@ person at the bench; sim and host results do not count here.
 |---|---|---|---|
 | D1 | Power on, empty table | `BOOT,-,POR`, `STORE,-,EMPTY`, red LED, bolt locked | |
 | D2 | Tap M, PIN + `#`, same PIN + `#` | `ENROL,U00,OK`; OLED shows only `*` | |
-| D3 | Unplug 10 s, plug in | `STORE,-,PAGE_A` or `PAGE_B` (T-9) | |
+| D3 | Unplug 10 s, plug in (USB **and** 5 V) | `STORE,-,PAGE_A` or `PAGE_B` (T-9) | |
 | D4 | Tap M, PIN + `#`; `A`; tap U; PIN + `#` twice | `ADMIN,U00,ENTER`, `ENROL,U01,OK`, `ADMIN,U00,EXIT` | |
 | D5 | Tap U, right PIN + `#`, door closed | `GRANT,U01,OK`, green LED, bolt opens; `RELOCK` 5.0 s ±0.1 s later | |
 | D6 | Tap U, wrong PIN + `#` | `DENY,U01,BAD_PIN`, 1 s low tone, bolt does not move | |
