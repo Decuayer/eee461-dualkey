@@ -1,6 +1,6 @@
 # DualKey – project status
 
-Last update: **10.12.2026** (Step D code complete on local branches, not pushed or merged). Demo window from **21.12** (11 days), final
+Last update: **10.12.2026** (Step D merged into `develop` 656b358, CI green; Step D sim runs incomplete). Demo window from **21.12** (11 days), final
 report + code **31.12** (21 days). Spec: `docs/proposal/EEE461_Proposal_Cucu.pdf`.
 
 ## 1. Audit at session start (09.12, `main` @ cf3c848)
@@ -111,8 +111,12 @@ Stacked branches (each starts from the previous): `feature/keypad` → `feature/
 
 ## 3d. Wokwi simulation of the Step B/C checklists (branch `feature/sim-bringup`)
 Everything in this section is a **sim** result (Wokwi models, simulated time), **not** a
-bench result; the bench checklists stay open for the user. Run: `sim/run_checks.sh`
-(sim-demo build). Fixes found by the sim:
+bench result; the bench checklists stay open for the user. Run: `scripts/run_all_sim.sh`.
+
+> **Not rerun after the TIM4 time fix (648b46f).** Every B/C value below was measured before
+> that fix, the last time on 10.12 just before it. The fix changes how all time stamps are read, so
+> these rows count as *sim, rerun pending* until `scripts/run_all_sim.sh` has passed once.
+Fixes found by the sim:
 - Diagram: `board-ssd1306` pin names, 4.7 k I2C pull-ups, pot value, analyzer on SCK/MOSI/SCL;
   layout tidied (positions/wires only).
 - Exit button: release bounce gave a second `EXIT` per press → release-armed filter (D16,
@@ -156,9 +160,9 @@ bench result; the bench checklists stay open for the user. Run: `sim/run_checks.
 | C14 without reader / OLED | **sim pass** (partial) | `RC522 not found` / `OLED not found`, boot continues, one banner; IWDG part hw-only |
 | C15 loop health 5 min | hw-only | needs IWDG + real time; longest sim run 30 s without a second BOOT |
 
-## 3e. Step D (10.12, local branches, **not pushed, not merged**)
-Stacked: `feature/uart-dma` → `auth` → `user-store` → `uart-cmd` → `access-fsm` →
-`supply-mon` → `app-integration` → `keylog` (the last one contains everything).
+## 3e. Step D (10.12, merged into `develop` 656b358 with the user's go, CI 8/8 green)
+Branches `feature/uart-dma` → `auth` → `user-store` → `uart-cmd` → `access-fsm` →
+`supply-mon` → `app-integration` → `keylog`; only `feature/keylog` (all of them) was pushed.
 - Application in `Core/Src/app_run.c`, bring-up demo in `Core/Src/demo_bsp.c`, both behind
   `Core/Inc/runner.h`; main.c keeps drivers and the super-loop.
 - User decisions: **first master** = first card tapped while the table is empty, PIN twice →
@@ -174,26 +178,43 @@ Stacked: `feature/uart-dma` → `auth` → `user-store` → `uart-cmd` → `acce
 
 Sizes (GCC 15.2.1, zero warnings): hw-debug 26176 B, hw-release 22432 B flash; RAM 7824 B incl. 2 KB stack.
 
-**Wokwi runs of Step D are incomplete.** The free plan's monthly CI quota ran out on 10.12.
-| Flow | Wokwi | Host (`test_app_run`, faked drivers) |
+**Wokwi runs of Step D are incomplete:** the free plan's monthly CI quota ran out on 10.12
+after one partial run of `step-d-access` (with the time fix in place).
+
+Classes: **sim** = seen in Wokwi; **pending-sim** = scenario written but not run to that point,
+host test passes; **host-only** = passes on the PC with faked drivers, no Wokwi scenario;
+**hw-only** = neither Wokwi nor the PC can show it. No class replaces the bench check.
+
+| Step D test | Class | Evidence today |
 |---|---|---|
-| First master, keypad enrolment, `GRANT` | sim seen (partial run: `ENROL,U00`, `ADMIN`, `ENROL,U01`, `GRANT,U01`; OLED `ENTER PIN * * * _`, `OPEN`) | pass |
-| Open door → alarm | sim seen: `GRANT` 10.050 s → `ALARM` 25.050 s (15.0 s) | pass |
-| Relock, wrong PIN, unknown card, cancel, delete | **not run** | pass |
-| Lockout 30 s, exit during lockout | **not run** (an earlier run stopped at the time base bug) | pass |
-| UART ADD/DEL/LIST/NAK | **not run** | pass |
-| B/C scenarios on the split demo build | sim pass (run before the time base fix, not repeated since) | – |
+| D1 boot with empty table | **sim** | `STORE,-,EMPTY`, PB4 on / PB5 off; reset cause `POR` is hw-only |
+| D2 first master, PIN masked | **sim** | `ENROL,U00,OK`; OLED `ENTER PIN * * * _` (taken at a later PIN entry) |
+| D3 users kept after a power cycle | **host-only** | `test_app_run` reboot + `test_user_store` (power cut at every half-word, flash model) |
+| D4 keypad enrolment | **sim** | `ADMIN,U00,ENTER`, `ENROL,U01,OK`, `ADMIN,U00,EXIT` |
+| D5 grant, then relock after 5 s | **sim** grant / **pending-sim** relock | `GRANT,U01,OK`, OLED `OPEN`; host: relock exactly 5000 ms |
+| D6 wrong PIN | **pending-sim** | host pass |
+| D7 lockout 30 s | **pending-sim** | host pass; an earlier sim run stopped at the time base bug |
+| D8 exit during lockout | **pending-sim** | host pass, every FSM state |
+| D9 door alarm after 15 s | **sim** (partial) | door already open at the grant: `GRANT` 10.050 s → `ALARM` 25.050 s; opening edge pending-sim |
+| D10 door closed clears the alarm | **pending-sim** | host pass |
+| D11 UART `LIST`/`ADD`/`DEL`/NAK | **pending-sim** | host pass |
+| D12 `HANG` → IWDG reset | **hw-only** | only the `ACK,HANG` reply is host-tested; Wokwi has no IWDG |
+| D13 OLED unplugged and back | **hw-only** | no test of the recovery code so far |
+| D14 OLED blank after 30 s idle | **host-only** | on/off decision tested; the display command itself is not |
+| D15 stack watermark | **hw-only** | – |
+| D16 KEYLOG 160 keys (T-2) | **hw-only** | debounce model 160/160 on the host |
+| unknown card, cancel, delete by keypad | **pending-sim** | host pass |
+| VLOW / VOK, TXOVF | **host-only** | `TXOVF,-,DROP:6` also appeared once in the sim (door bounce) |
 
 Known limit: door edges are logged without debounce. Wokwi's switch bounce (about 30 edges in
 25 ms) overflowed the 16-frame TX queue once (`TXOVF,-,DROP:6`). The board has 100 nF on PA1,
 so check T-13 / D9 for more than one `DOOR` frame per movement.
 
 ## 4. Next (in order)
-1. User: OK to push and merge the Step D branches (CI must be green first).
-2. User: Step B + C + D bench checklists (`docs/bringup/step-*-checklist.md`).
-3. Rest of the Wokwi runs (`sim/run_checks.sh all`) when the quota is back, or by hand in the
-   Wokwi editor / VS Code.
-4. Step E (20.12): bench fixes, latency tuning, test procedures, report.
+1. User: bench day, `docs/bringup/bench-day-plan.md` (Steps B, C, D in about 2 hours).
+2. User: `scripts/run_all_sim.sh` once when the Wokwi quota is back (`--resume` continues after
+   another quota stop; `--vscode` prepares the runs by hand).
+3. Step E (20.12): bench fixes, latency tuning, test procedures, report.
 
 ## 5. Blocked / needs the user
 - **Hardware bring-up of Steps A–D** on the bench. Not done by Claude.
