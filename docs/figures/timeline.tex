@@ -1,0 +1,16 @@
+% DualKey - measured door cycle, drawn from docs/evidence/bench-logs/20261226-021149/raw.log. Origin: own.
+% x: 1 s = 0.36 cm, origin at MCU time 322 s. Reed bounce (about 1 ms) is not visible at this scale.
+\begin{tikzpicture}[x=0.36cm,y=1cm,
+  ev/.style={font=\scriptsize, align=center, inner sep=1pt}, dim/.style={<->,>={Stealth[length=1.6mm]},thick,red!75!black}]
+\foreach \t/\l in {3/325,8/330,13/335,18/340,23/345,28/350,33/355,38/360,43/365}
+  {\draw[gray!30] (\t,-0.35)--(\t,3.05); \node[ev,below] at (\t,-0.35) {\l};}
+\node[ev,below] at (22.5,-0.72) {MCU time stamp (s)};
+\foreach \y/\n in {2.3/Door,1.15/Bolt,0/Alarm} \node[font=\small,left,align=right] at (-3,\y+0.25) {\textbf{\n}};
+\foreach \y/\a/\b in {2.3/open/closed,1.15/open/locked,0/on/off} {\node[ev,left] at (0,\y+0.55) {\a}; \node[ev,left] at (0,\y) {\b};}
+\draw[very thick,blue!70!black] (0.3,2.3)--(7.594,2.3)|-(11.087,2.85)|-(25.458,2.3)|-(43.321,2.85)|-(46,2.3);
+\draw[very thick,green!45!black] (0.3,1.15)--(2.69,1.15)|-(16.088,1.7)|-(23.42,1.15)|-(43.321,1.7)|-(46,1.15);
+\draw[very thick,orange!85!black] (0.3,0)--(40.458,0)|-(43.321,0.55)|-(46,0);
+\draw[dim] (11.087,2.08)--node[ev,below=1pt]{5.000 s}(16.088,2.08);
+\draw[dim] (25.458,0.82)--node[ev,below=1pt]{15.000 s}(40.458,0.82);
+\foreach \x/\t in {2.69/GRANT,16.088/RELOCK,23.42/GRANT,40.458/ALARM,43.321/{~~~CLEAR}} {\draw[densely dotted] (\x,-0.1)--(\x,3.1); \node[ev,above] at (\x,3.1) {\texttt{\t}};}
+\end{tikzpicture}
