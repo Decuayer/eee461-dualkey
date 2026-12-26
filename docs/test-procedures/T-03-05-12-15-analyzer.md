@@ -46,7 +46,7 @@ Pass criterion: 600 and 1500 µs, ±10 µs; relock 5.0 s ±0.1 s. The PWM period
 3. 20 presses, at least 2 in each state: IDLE, PIN_ENTRY, DENIED, LOCKOUT, ADMIN. Wait for the relock in between.
 4. UNLOCKED and DOOR_ALARM: the bolt is already open, so there is no latency. Check that it stays open and that `EXIT,-,OK` is sent.
 
-Pass criterion: always unlocks, every latency < 60 ms (estimate: at most 51 ms).
+Pass criterion: always unlocks, every latency < 60 ms (calculated worst case: 56 ms).
 
 ## T-15: `#` to unlock pulse (image probe-t15)
 1. Card, 4 digits. Start a 2 s capture with trigger on D3 rising and 25 % pre-trigger, then press `#`.
@@ -55,7 +55,7 @@ Pass criterion: always unlocks, every latency < 60 ms (estimate: at most 51 ms).
 4. Report **t1 + 10 ms**: the keypad is scanned every 10 ms, so the real press can be up to 10 ms before the first pulse.
 5. 20 grants (10 on the first bench day).
 
-Pass criterion: every t1 + 10 ms < 100 ms (estimate: at most 81 ms). The second part, bolt open < 300 ms, needs the 240 fps video.
+Pass criterion: every t1 + 10 ms < 100 ms (calculated worst case: 86 ms). The second part, bolt open < 300 ms, needs the 240 fps video.
 
 ## Fallback without the analyzer: serial log
 Use the `t_ms` field of the frames (MCU clock, 1 ms steps), not the PC time, which has USB delays.

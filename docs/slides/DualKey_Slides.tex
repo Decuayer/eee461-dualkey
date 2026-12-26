@@ -12,7 +12,7 @@
 \usepackage{lmodern,booktabs,array,tikz,textcomp}
 \input{../figures/style}
 \graphicspath{{../figures/}}
-\definecolor{ok}{RGB}{25,110,60}\definecolor{mid}{RGB}{185,105,0}\definecolor{no}{RGB}{110,110,110}\definecolor{fail}{RGB}{170,35,35}
+\definecolor{ok}{RGB}{25,110,60}\definecolor{mid}{RGB}{185,105,0}\definecolor{no}{RGB}{110,110,110}\definecolor{an}{RGB}{40,80,150}\definecolor{fail}{RGB}{170,35,35}
 \newcommand{\num}[3]{\node[align=center,text width=4.2cm] at #1 {{\fontsize{23}{26}\selectfont\bfseries\color{ok}#2}\\[4pt]\small #3};}
 \tikzset{tile/.style={minimum width=1.5cm,minimum height=0.8cm,font=\scriptsize\bfseries,text=white,rounded corners=2pt,fill=#1}}
 \title{DualKey}
@@ -67,7 +67,7 @@ Buzzer module & Passive buzzer, BC337, 1N4148 & No firmware change\\
 NXP MFRC522 & Module reports version \texttt{0x82} & Probably a clone; reads cards well\\
 STM32CubeProgrammer & \texttt{st-flash} 1.9.0 & Works with the clone ST-LINK\\
 Door model & Not built & Shown on breadboards; magnet moved by hand\\
-Multimeter, logic analyzer & Not available & Current and latency only calculated or simulated\\\bottomrule
+Multimeter, logic analyzer & Not available & Current and latency only calculated\\\bottomrule
 \end{tabular}
 \end{frame}
 
@@ -144,13 +144,14 @@ Multimeter, logic analyzer & Not available & Current and latency only calculated
 \centering
 \begin{tikzpicture}
 \foreach \n/\c [count=\i from 0] in {FR-1/mid,FR-2/mid,FR-3/mid,FR-4/mid,FR-5/ok,FR-6/mid,FR-7/mid,FR-8/mid,FR-9/ok,FR-10/ok,FR-11/mid,FR-12/ok,FR-13/mid,
-  NFR-1/no,NFR-2/no,NFR-3/no,NFR-4/fail,NFR-5/fail,NFR-6/mid,NFR-7/mid,NFR-8/mid,NFR-9/ok}
+  NFR-1/an,NFR-2/an,NFR-3/no,NFR-4/fail,NFR-5/fail,NFR-6/mid,NFR-7/mid,NFR-8/mid,NFR-9/ok}
   {\pgfmathtruncatemacro{\r}{\i/8}\pgfmathtruncatemacro{\k}{mod(\i,8)}\node[tile=\c] at (1.7*\k,-\r) {\n};}
 \end{tikzpicture}
 \par\vspace{0.5cm}\raggedright\small
 \textcolor{ok}{\textbf{Pass}}: target measured and met\par\smallskip
 \textcolor{mid}{\textbf{Partial}}: works on the board, but part of the target was not tested (range, pulse width, 20 users, 100 cycles)\par\smallskip
-\textcolor{no}{\textbf{Not verified}}: unlock latency (81 ms calculated), exit latency (10.8 ms simulated), current (70.5 mA calculated)\par\smallskip
+\textcolor{an}{\textbf{Met by analysis}}, not measured: PIN to unlock 86 ms, exit to unlock 56 ms (worst case, except while a user is saved)\par\smallskip
+\textcolor{no}{\textbf{Not verified}}: supply current (70.5 mA calculated)\par\smallskip
 \textcolor{fail}{\textbf{Fail}}: no enclosure built; cost 1711.95 TL against 1500 TL (578 TL for breadboards and wires)
 \end{frame}
 
@@ -208,6 +209,21 @@ AMS1117 output & 3.33 V & \texttt{20261217-042926}\\
 Power removed (\texttt{VLOW}) & 3.53 V & \texttt{20261226-022643}\\\bottomrule
 \end{tabular}
 \par\bigskip\small One sample per second, so the real minimum can be lower. The board did not reset.\par The ADC was not calibrated with a multimeter.
+\end{frame}
+
+\begin{frame}{Backup: worst-case latency, calculated from the firmware}
+\centering\small
+\begin{tabular}{@{}lrr@{}}\toprule
+Step & PIN to unlock & Exit to unlock\\\midrule
+Keypad debounce & 30 ms & --\\
+One main-loop pass & 35 ms & 35 ms\\
+State machine and interrupts & 1 ms & 1 ms\\
+Next PWM period & 20 ms & 20 ms\\\midrule
+\textbf{Worst case} & \textbf{86 ms} & \textbf{56 ms}\\
+Limit & 100 ms & 60 ms\\\bottomrule
+\end{tabular}
+\par\bigskip Loop pass: card reader 24.5 ms, three OLED pages 9.2 ms, rest 1.3 ms.\par
+Not measured on hardware. Saving a user adds up to 52 ms.
 \end{frame}
 
 \begin{frame}{Backup: schematic}

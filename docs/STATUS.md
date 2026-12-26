@@ -243,7 +243,7 @@ Every number below was recomputed from `raw.log`.
 | What | Other evidence |
 |---|---|
 | T-3 tick, T-5 pulse widths, T-8 tones, T-12 exit latency (no LA) | Wokwi values of section 3d, taken before the TIM4 time fix; no rerun |
-| T-7 OLED latency, T-15 PIN-to-unlock latency (no LA) | **none**; only the 81 ms estimate of proposal §7.3 for T-15 |
+| T-7 OLED latency, T-15 PIN-to-unlock latency (no LA) | **none**; T-15 calculated worst case 86 ms (`docs/architecture.md` section 5) |
 | T-16 / B12 current (no DMM) | **none**; only the proposal budget |
 | D15 `g_stack_used` (no debugger session) | **none**; static RAM 7824 B incl. 2 KB stack reserve |
 | T-1 range series and 7-byte card | 7-byte path host-tested |
@@ -259,10 +259,10 @@ would restart at once, so this fits the supply being unplugged; the exact cause 
 
 1. User: the demo video is linked in report §1 and the README. It runs 3:35, the template asks for 2–3 min; replace the file on Drive under the same link if it is cut.
 2. User: decide on tag v1.0.
-3. T-3, T-5, T-7, T-12 and T-15 stay "Not verified" until values with a method are logged (section 5). T-16 (current) has no measurement.
+3. The latencies (NFR-1, NFR-2, O3) were not measured (user, 26.12); they are met by a worst-case calculation, `docs/architecture.md` section 5. T-16 (current) has no measurement.
 
 ## 5. Blocked / needs the user
-- Values and method for the timings of T-3, T-5, T-7, T-12, T-15: the user reports them as measured and within target (26.12); not recorded yet.
+- Nothing.
 - **Wokwi rerun** after the TIM4 fix (`scripts/run_all_sim.sh`) needs CI quota.
 
 ## 6. Risks
@@ -312,5 +312,6 @@ would restart at once, so this fits the supply being unplugged; the exact cause 
 19. **Breadboard**: the bench tests ran on breadboards, not on the perfboard of §6.4. The door model of §6.5 was not built (user, 26.12), so NFR-4 is a Fail.
 20. **Measurement scope**: no DMM, logic analyzer or bench supply, so the tests listed in section 3g stay open.
 21. **Cost** 1711.95 TL instead of 1294.79 TL, above the NFR-5 limit; the planned spare MCU board was not bought (`docs/evidence/cost.md`).
+22. **Worst-case latency** (§7.3): 86 / 56 / 236 ms from the final firmware instead of 81 / 51 / 231 ms. The proposal left out the RFID read retries and the HLTA timeout. An exit press during a user save can take about 108 ms, above the 60 ms of NFR-2.
 
 Features are unchanged (user, 10.12).

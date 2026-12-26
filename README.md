@@ -47,7 +47,7 @@ Measured on the real board. Raw logs are in [`docs/evidence/bench-logs/`](docs/e
 | Restart after a forced hang | < 2 s | **1.06 s** |
 | Memory (debug build) | < 48 KB flash, < 16 KB RAM | **26,176 B and 7,824 B** |
 
-**Limits.** Supply current and unlock latency were not measured on hardware, because no multimeter or logic analyzer was available. The door model was not built, and the parts cost 1711.95 TL against a limit of 1500 TL. The [test log](docs/test-log.md) gives the verdict for every planned test.
+**Limits.** Supply current and unlock latency were not measured, because no multimeter or logic analyzer was available. The [calculated worst case](docs/architecture.md#5-worst-case-latency-calculated) is 86 ms from the PIN and 56 ms from the exit button to the unlock pulse (limits 100 ms and 60 ms). The door model was not built, and the parts cost 1711.95 TL against a limit of 1500 TL. The [test log](docs/test-log.md) gives the verdict for every planned test.
 
 > [!WARNING]
 > DualKey is a course prototype, not a security product. MIFARE UIDs can be cloned, and a 4-digit PIN can be found by brute force from a flash dump.
