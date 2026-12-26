@@ -257,12 +257,12 @@ would restart at once, so this fits the supply being unplugged; the exact cause 
 ## 4. Next (in order)
 **Feature freeze** still holds: fixes only, ask before merging. Tag **v0.5** = 87f9ab0.
 
-1. User: put the demo video on Drive and add the link to report §1 (3:35 now, the template asks for 2–3 min).
-2. User: review `docs/report` and `docs/slides`, then decide on the merge into `main` and tag v1.0.
-3. T-3, T-5, T-7, T-12, T-15 and T-16 stay unverified on hardware (no multimeter or logic analyzer; user, 26.12).
+1. User: the demo video is linked in report §1 and the README. It runs 3:35, the template asks for 2–3 min; replace the file on Drive under the same link if it is cut.
+2. User: decide on tag v1.0.
+3. T-3, T-5, T-7, T-12 and T-15 stay "Not verified" until values with a method are logged (section 5). T-16 (current) has no measurement.
 
 ## 5. Blocked / needs the user
-- The video link of section 4.1.
+- Values and method for the timings of T-3, T-5, T-7, T-12, T-15: the user reports them as measured and within target (26.12); not recorded yet.
 - **Wokwi rerun** after the TIM4 fix (`scripts/run_all_sim.sh`) needs CI quota.
 
 ## 6. Risks

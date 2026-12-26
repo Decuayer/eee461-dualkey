@@ -11,6 +11,8 @@
 <p align="center"><img src="docs/figures/prototype.jpg" width="820" alt="DualKey prototype on two breadboards with card reader, OLED, servo, keypad, door sensor, programmer and USB-UART adapter"></p>
 <p align="center"><sub>The working prototype. The OLED shows READY and the measured 5 V supply; the red LED means the bolt is locked.</sub></p>
 
+<p align="center"><a href="https://drive.google.com/file/d/10YlEML4Hqw6KPZCRVLDyT4yeMbN-eMB5/view?usp=sharing"><b>▶ Watch the demo video</b></a></p>
+
 Individual project for **EEE 461 Embedded System Design**, Fall 2026, by **Demir Cücü**.
 
 | Final report | Presentation |
