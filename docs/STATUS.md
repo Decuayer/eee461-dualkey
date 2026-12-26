@@ -257,18 +257,19 @@ would restart at once, so this fits the supply being unplugged; the exact cause 
 ## 4. Next (in order)
 **Feature freeze** still holds: fixes only, ask before merging. Tag **v0.5** = 87f9ab0.
 
-1. User: actual cost (report §7, NFR-5), demo video or link (§1), size and weight if a door model exists (NFR-4).
-2. User: review `docs/report` and `docs/slides`, then decide on merge, push and tag v1.0.
+1. User: demo video (in preparation; file or link in report §1), size and weight for NFR-4.
+2. User: review `docs/report` and `docs/slides`, then decide on the merge into `main` and tag v1.0.
 3. If a logic analyzer or multimeter can be borrowed before 03.01: T-15, T-12, T-5 and T-16 first (all Must).
 
 ## 5. Blocked / needs the user
-- The three items of section 4.1.
+- The two items of section 4.1.
 - **Wokwi rerun** after the TIM4 fix (`scripts/run_all_sim.sh`) needs CI quota.
 
 ## 6. Risks
 | Risk | Impact | Mitigation |
 |---|---|---|
 | NFR-1, NFR-2, NFR-3 are Must but unmeasured | H | stated openly in the report; borrow instruments, see section 4.3 |
+| NFR-5 missed: 1711.95 TL against 1500 TL (`docs/evidence/cost.md`) | M | reported as Fail with the reason (breadboards and wires 578.09 TL) |
 | Loose breadboard wire during the live demo | M | record the demo video beforehand, bring it on 30.12 |
 | Reed bounce on closing (no 100 nF on PA1) | L | final state is always right; 30 ms software debounce proposed for v2 |
 
@@ -310,5 +311,6 @@ would restart at once, so this fits the supply being unplugged; the exact cause 
    installer froze and the clone ST-LINK did not connect).
 19. **Breadboard**: the bench tests ran on breadboards, not on the perfboard of §6.4.
 20. **Measurement scope**: no DMM, logic analyzer or bench supply, so the tests listed in section 3g stay open.
+21. **Cost** 1711.95 TL instead of 1294.79 TL, above the NFR-5 limit; the planned spare MCU board was not bought (`docs/evidence/cost.md`).
 
 Features are unchanged (user, 10.12).

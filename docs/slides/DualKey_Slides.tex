@@ -12,7 +12,7 @@
 \usepackage{lmodern,booktabs,array,tikz,textcomp}
 \input{../figures/style}
 \graphicspath{{../figures/}}
-\definecolor{ok}{RGB}{25,110,60}\definecolor{mid}{RGB}{185,105,0}\definecolor{no}{RGB}{170,35,35}
+\definecolor{ok}{RGB}{25,110,60}\definecolor{mid}{RGB}{185,105,0}\definecolor{no}{RGB}{110,110,110}\definecolor{fail}{RGB}{170,35,35}
 \newcommand{\num}[3]{\node[align=center,text width=4.2cm] at #1 {{\fontsize{23}{26}\selectfont\bfseries\color{ok}#2}\\[4pt]\small #3};}
 \tikzset{tile/.style={minimum width=1.5cm,minimum height=0.8cm,font=\scriptsize\bfseries,text=white,rounded corners=2pt,fill=#1}}
 \title{DualKey}
@@ -50,8 +50,9 @@
 \node[inner sep=0] (img) at (0,0) {\includegraphics[height=0.76\textheight]{prototype.jpg}};
 \begin{scope}[shift={(img.south west)},x={(img.south east)},y={(img.north west)},
   c/.style={font=\scriptsize\bfseries,fill=white,fill opacity=0.9,text opacity=1,rounded corners=1pt,inner sep=2pt},l/.style={thick,yellow!90!black}]
-\foreach \x/\y/\lx/\ly/\t in {0.24/0.30/-0.14/0.25/Card reader,0.43/0.41/-0.14/0.50/OLED,0.29/0.66/-0.14/0.75/3.3 V regulator,
-  0.55/0.66/1.14/0.80/STM32F103,0.55/0.375/1.14/0.42/BC337 driver,0.65/0.42/1.14/0.55/Buzzer,0.52/0.50/1.14/0.67/470 \textmu F,0.92/0.15/1.14/0.15/Servo bolt}
+\foreach \x/\y/\lx/\ly/\t in {0.14/0.80/-0.14/0.86/Programmer,0.43/0.62/-0.14/0.72/3.3 V regulator,0.352/0.604/-0.14/0.60/Exit button,
+  0.54/0.42/-0.14/0.49/OLED,0.39/0.32/-0.14/0.38/Card reader,0.08/0.33/-0.14/0.27/PC link,0.16/0.25/-0.14/0.16/Door sensor,0.30/0.11/-0.14/0.05/Servo bolt,
+  0.65/0.61/1.12/0.88/STM32F103,0.617/0.455/1.12/0.77/470 \textmu F,0.705/0.43/1.12/0.66/Buzzer,0.90/0.45/1.12/0.50/Keypad,0.633/0.39/1.12/0.22/BC337 driver}
   {\draw[l] (\lx,\ly)--(\x,\y); \fill[yellow!90!black] (\x,\y) circle (1.5pt); \node[c] at (\lx,\ly) {\t};}
 \end{scope}
 \end{tikzpicture}}
@@ -142,13 +143,14 @@ Multimeter, logic analyzer & Not available & Current and latency not measured\\\
 \centering
 \begin{tikzpicture}
 \foreach \n/\c [count=\i from 0] in {FR-1/mid,FR-2/mid,FR-3/mid,FR-4/mid,FR-5/ok,FR-6/mid,FR-7/mid,FR-8/mid,FR-9/ok,FR-10/ok,FR-11/mid,FR-12/ok,FR-13/mid,
-  NFR-1/no,NFR-2/no,NFR-3/no,NFR-4/no,NFR-5/no,NFR-6/mid,NFR-7/mid,NFR-8/mid,NFR-9/ok}
+  NFR-1/no,NFR-2/no,NFR-3/no,NFR-4/no,NFR-5/fail,NFR-6/mid,NFR-7/mid,NFR-8/mid,NFR-9/ok}
   {\pgfmathtruncatemacro{\r}{\i/8}\pgfmathtruncatemacro{\k}{mod(\i,8)}\node[tile=\c] at (1.7*\k,-\r) {\n};}
 \end{tikzpicture}
 \par\vspace{0.5cm}\raggedright\small
 \textcolor{ok}{\textbf{Pass}}: target measured and met\par\smallskip
 \textcolor{mid}{\textbf{Partial}}: works on the board, but part of the target was not measured (range, pulse width, 20 users, 100 cycles)\par\smallskip
-\textcolor{no}{\textbf{Not measured}}: unlock latency, exit latency, current, size and weight, final cost
+\textcolor{no}{\textbf{Not measured}}: unlock latency, exit latency, current, size and weight\par\smallskip
+\textcolor{fail}{\textbf{Fail}}: cost, 1711.95 TL against a limit of 1500 TL (578 TL of it for breadboards and wires)
 \end{frame}
 
 \begin{frame}{Demo}

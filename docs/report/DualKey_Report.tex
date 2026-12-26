@@ -13,10 +13,10 @@
 \usepackage[hidelinks,pdftitle={DualKey - EEE 461 Final Project Report},pdfauthor={Demir Cücü}]{hyperref}
 
 % ---- values only the author can give --------------------------------------------------
-\newcommand{\CostFinal}{pending}
-\newcommand{\CostComment}{The receipts are not added up yet.}
-\newcommand{\CostMeasured}{Final cost not confirmed yet}
-\newcommand{\CostVerdict}{\nm}
+\newcommand{\CostFinal}{1711.95}
+\newcommand{\CostComment}{Sum of the item prices in two orders (\code{docs/evidence/cost.md}); shipping is not shown there. Breadboards and jumper wires cost 578.09~TL instead of the planned 150~TL, which is more than the whole difference of 417.16~TL. The planned spare MCU board was not bought; with it the total would be about 1911~TL.}
+\newcommand{\CostMeasured}{1711.95~TL, 211.95~TL over the limit, without the planned spare MCU board}
+\newcommand{\CostVerdict}{\fail}
 \newcommand{\VideoEntry}{Uploaded to IEULearn as \texttt{EEE461\_Video\_Cucu.mp4}}
 % ---------------------------------------------------------------------------------------
 
@@ -34,6 +34,7 @@
 \newcommand{\pass}{\textcolor{green!40!black}{\textbf{Pass}}}
 \newcommand{\partialv}{\textcolor{orange!75!black}{\textbf{Partial}}}
 \newcommand{\nm}{\textcolor{red!70!black}{\textbf{Not \mbox{measured}}}}
+\newcommand{\fail}{\textcolor{red!70!black}{\textbf{Fail}}}
 \emergencystretch=1.5em
 \renewcommand{\arraystretch}{1.12}
 
@@ -81,7 +82,7 @@ with a card reader, keypad, OLED, servo bolt, door sensor, exit button and a PC 
 17 logged runs all 787 UART frames had a valid CRC-8 and none contained a PIN. The keypad test gave 160 of 160 correct keys. A card is
 read in 2.91--3.85~ms, the bolt relocks 5.000~s after the door closes, the door alarm starts after 15.000~s, the lockout lasts 30.000~s,
 and the watchdog restarts a hung board in 1.06~s. The access functions therefore work as proposed. Supply current and unlock latency
-could not be measured without a multimeter and a logic analyzer, so objectives O3 and O4 remain unproven.
+could not be measured without a multimeter and a logic analyzer, so objectives O3 and O4 remain unproven. The parts cost 1711.95~TL, above the 1500~TL limit.
 
 \section{Changes since the proposal}
 No feature was dropped. Table~\ref{tab:chg} lists what differs from the proposal.
@@ -138,7 +139,7 @@ PC link / programmer & CP2102 / ST-LINK V2 clone & USART1 / SWD & PA9, PA10 / PA
 
 \begin{figure}[ht]\centering
 \includegraphics[width=0.72\textwidth]{../figures/prototype.jpg}
-\caption{Prototype running the application: OLED \code{DUALKEY / READY / 5V 5.15V}, red LED on (bolt locked). The ribbon at the top right goes to the keypad.}\label{fig:photo}\end{figure}
+\caption{Prototype running the application: OLED \code{DUALKEY / READY / 5V 5.16V}, red LED on (bolt locked). Left: programmer, PC link and door sensor. Bottom: servo bolt. Right: keypad and cards.}\label{fig:photo}\end{figure}
 
 \subsection{Firmware}
 The firmware is a C11 super-loop with interrupts, an event queue and a state machine (Fig.~\ref{fig:fsm}), without RTOS, dynamic memory or \code{printf}. Interrupts
@@ -147,7 +148,7 @@ machine, polls the reader every 100~ms, updates the OLED, feeds the watchdog and
 keypad scan and TIM4 the 1~MHz clock. Timers, EXTI, ADC, watchdog, CRC unit, flash and DMA are written at register level~\cite{rm,pm}; ST's HAL~\cite{hal} is used only for
 the clock and for SPI1, I2C1 and USART1 transfers. The reader and display drivers, the ISO~14443A sequence and the font are my own code. User records (UID, salted PIN hash) are
 saved alternately to two flash pages with a CRC-32, so a power cut during a save leaves one valid page.
-Claude Code was used as an AI assistant for firmware, tests and documents; the wiring and all bench tests were done by me.
+AI tools were used as assistants for firmware, tests and documents; the wiring and all bench tests were done by me.
 
 \begin{figure}[ht]\centering\resizebox{0.9\textwidth}{!}{\input{../figures/fsm}}
 \caption{Access state machine (\code{app/access\_fsm.c}).}\label{fig:fsm}\end{figure}
@@ -171,8 +172,8 @@ Worst case, servo stalled & 675 & Not measured & Needs a shunt and an oscillosco
 \end{table}
 
 \section{Test results}\label{sec:tests}
-The verdicts in Table~\ref{tab:res} use bench measurements on the real board only. \pass: the target was measured and met. \partialv: the function works on the board, but the stated part
-of the target was not measured. \nm: no bench value exists. No requirement failed a test that was run. Other evidence is named as such: host tests (16 programs, 49\,298 checks, all pass) run the application code
+The verdicts in Table~\ref{tab:res} use bench measurements on the real board only (for the cost, the order prices). \pass: the target was measured and met. \partialv: the function works on the board, but the stated part
+of the target was not measured. \nm: no bench value exists. \fail: the target is missed; this applies only to the cost (NFR-5). Other evidence is named as such: host tests (16 programs, 49\,298 checks, all pass) run the application code
 on the PC; Wokwi values come from a run before a later fix of the time base and were not repeated.
 
 {\footnotesize
@@ -240,7 +241,7 @@ lockout, and the exit button opening the door during it; (4) the door held open 
 50, and the right PIN with another user's card was not tried. O3 (latency) and O4 (current) are not proven. O5 is partly met with 2 users instead of 20. Every access function therefore works on the board, but the success criterion of Prop.~4.3,
 all Must tests passed with instruments, is not reached.
 
-\textbf{Limitations.} The largest gap is the missing test equipment, which should have been reserved before the parts arrived. The prototype is on breadboards and has no fuse. MIFARE UIDs can be cloned~\cite{garcia}, and somebody with a
+\textbf{Limitations.} The largest gap is the missing test equipment, which should have been reserved before the parts arrived. The parts cost 1711.95~TL and miss the 1500~TL limit, mainly because of a second order of breadboards and wires. The prototype is on breadboards and has no fuse. MIFARE UIDs can be cloned~\cite{garcia}, and somebody with a
 flash dump can try all $10^4$ PINs against the salted FNV-1a hash, so DualKey is not for real security use.
 
 \textbf{Lessons learned.} (1) \emph{A simulator can mislead.} In Wokwi~\cite{wokwi} a 10~s timeout fired after 3~s. Review found a real race in my TIM4 overflow code, but a probe showed that the false timeout itself came from interrupts running inside masked

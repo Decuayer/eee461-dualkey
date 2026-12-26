@@ -577,7 +577,7 @@
 <text x="1424" y="1078" font-size="12.5" text-anchor="start" fill="#1a1a1a" font-weight="600">Rev B · 26.12.2026</text>
 <text x="1424" y="1097" font-size="11.5" text-anchor="start" fill="#6b6b6b" font-weight="600">Source: proposal §6.2–6.4,</text>
 <text x="1424" y="1112" font-size="11.5" text-anchor="start" fill="#6b6b6b" font-weight="600">bring-up handoff 26.12.2026</text>
-<text x="1662" y="1078" font-size="12" text-anchor="start" fill="#1a1a1a" font-weight="600">Drawn: Claude · Checked: D. Cücü</text>
+<text x="1662" y="1078" font-size="12" text-anchor="start" fill="#1a1a1a" font-weight="600">Drawn: with AI tools · Checked: D. Cücü</text>
 <text x="1662" y="1097" font-size="12" text-anchor="start" fill="#1a1a1a" font-weight="600">Sheet 1 / 1</text>
 <text x="30" y="1160" font-size="13" text-anchor="start" fill="#1a1a1a" font-weight="700">All logic is 3.3 V. PA8 is the only signal at 5 V (FT pin, open-drain + 4.7 kΩ pull-up). PB1 sees about 2.5 V. RC522 and OLED must never get +5V.</text>
 <text x="30" y="1184" font-size="12.5" text-anchor="start" fill="#6b6b6b" font-weight="600">C1–C3 (100 nF) and the 1 A PTC fuse of proposal §6.4 are not fitted on the prototype.</text>
