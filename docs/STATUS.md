@@ -257,18 +257,18 @@ would restart at once, so this fits the supply being unplugged; the exact cause 
 ## 4. Next (in order)
 **Feature freeze** still holds: fixes only, ask before merging. Tag **v0.5** = 87f9ab0.
 
-1. User: demo video (in preparation; file or link in report §1), size and weight for NFR-4.
-2. User: review `docs/report` and `docs/slides`, then decide on the merge into `main` and tag v1.0.
-3. If a logic analyzer or multimeter can be borrowed before 03.01: T-15, T-12, T-5 and T-16 first (all Must).
+1. User: the demo video is linked in report §1 and the README. It runs 3:35, the template asks for 2–3 min; replace the file on Drive under the same link if it is cut.
+2. User: decide on tag v1.0.
+3. T-3, T-5, T-7, T-12 and T-15 stay "Not verified" until values with a method are logged (section 5). T-16 (current) has no measurement.
 
 ## 5. Blocked / needs the user
-- The two items of section 4.1.
+- Values and method for the timings of T-3, T-5, T-7, T-12, T-15: the user reports them as measured and within target (26.12); not recorded yet.
 - **Wokwi rerun** after the TIM4 fix (`scripts/run_all_sim.sh`) needs CI quota.
 
 ## 6. Risks
 | Risk | Impact | Mitigation |
 |---|---|---|
-| NFR-1, NFR-2, NFR-3 are Must but unmeasured | H | stated openly in the report; borrow instruments, see section 4.3 |
+| NFR-1, NFR-2, NFR-3 are Must but unmeasured | H | stated in one paragraph of report §5, with calculated or simulated values labelled as such |
 | NFR-5 missed: 1711.95 TL against 1500 TL (`docs/evidence/cost.md`) | M | reported as Fail with the reason (breadboards and wires 578.09 TL) |
 | Loose breadboard wire during the live demo | M | record the demo video beforehand, bring it on 30.12 |
 | Reed bounce on closing (no 100 nF on PA1) | L | final state is always right; 30 ms software debounce proposed for v2 |
@@ -309,7 +309,7 @@ would restart at once, so this fits the supply being unplugged; the exact cause 
 17. **RC522 version byte `0x82`**, not one of the NXP values `0x91`/`0x92`: probably a compatible clone. 4-byte reads work.
 18. **Tools**: CMake + Arm GNU toolchain instead of CubeIDE, `st-flash 1.9.0` instead of STM32CubeProgrammer (the
    installer froze and the clone ST-LINK did not connect).
-19. **Breadboard**: the bench tests ran on breadboards, not on the perfboard of §6.4.
+19. **Breadboard**: the bench tests ran on breadboards, not on the perfboard of §6.4. The door model of §6.5 was not built (user, 26.12), so NFR-4 is a Fail.
 20. **Measurement scope**: no DMM, logic analyzer or bench supply, so the tests listed in section 3g stay open.
 21. **Cost** 1711.95 TL instead of 1294.79 TL, above the NFR-5 limit; the planned spare MCU board was not bought (`docs/evidence/cost.md`).
 

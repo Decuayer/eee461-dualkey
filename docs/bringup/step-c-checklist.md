@@ -3,7 +3,7 @@
 Build: `cd firmware && cmake --preset hw-demo && cmake --build --preset hw-demo`, flash
 `firmware/build/hw-demo/dualkey.elf`. Logger: `cd tools/logger && python3 dualkey_logger.py -p PORT -t T-1 -n "step C bring-up" -d 300`.
 For T-3/T-7/T-15 probes rebuild with `cmake --preset hw-demo -DDUALKEY_TESTPIN=T7` (or T15).
-Fill in "Measured"; Claude does not mark PASS.
+Fill in "Measured". A PASS needs a measured value.
 
 Filled in on 26.12.2026 from [bench-bringup-handoff.md](bench-bringup-handoff.md) and the logs in
 `docs/evidence/bench-logs/` (folder names in backticks). No multimeter (DMM) and no logic analyzer (LA) was
@@ -11,7 +11,7 @@ available. Sim and host values are quoted only as such; they are not bench resul
 
 | # | Check | How | Expected | Measured |
 |---|---|---|---|---|
-| C1 | Boot lines | logger | `RC522 version 0x91` or `0x92` (clone: `0x88`/`0xB2`/`0x12` – tell Claude), no `OLED not found` | `RC522 version 0x82` (not in the expected list; reader works), no `OLED not found` (`20261223-032439`) |
+| C1 | Boot lines | logger | `RC522 version 0x91` or `0x92` (clone: `0x88`/`0xB2`/`0x12`), no `OLED not found` | `RC522 version 0x82` (not in the expected list; reader works), no `OLED not found` (`20261223-032439`) |
 | C2 | OLED boot screen | eye | `DUALKEY` (large), `READY`, `_ _ _ _`, after ≤ 1 s `5V x.xxV` at the bottom; no garbage, not mirrored/upside down | `DUALKEY` / `READY` / `5V 5.15V`, clean (photo `docs/figures/prototype.jpg`) |
 | C3 | Key beep | press any key | one 2 kHz 100 ms beep per press, none on release | Beep on key press, by ear. Tone and length not measured (no LA) |
 | C4 | Masked PIN field | press 1, 2, 3, 4, 5 | `* _ _ _` … `* * * *`, then `* _ _ _`; `*` or `#` → `_ _ _ _`; **no digit ever visible** | Only `*` shown, never a digit; `*` clears the field (by eye) |

@@ -26,9 +26,11 @@ __pycache__/
 sim/out/
 sim/*.vcd
 
-# LaTeX run artefacts (the PDFs are built from docs/report and docs/slides)
+# LaTeX run artefacts (only the two submitted PDFs are tracked)
 docs/report/*.pdf
 docs/slides/*.pdf
+!docs/report/EEE461_Report_Cucu.pdf
+!docs/slides/EEE461_Slides_Cucu.pdf
 *.aux
 *.fdb_latexmk
 *.fls
@@ -40,3 +42,6 @@ docs/slides/*.pdf
 *.out
 docs/report/*.log
 docs/slides/*.log
+
+# local tool settings
+.claude
