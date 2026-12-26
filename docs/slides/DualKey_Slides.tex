@@ -66,7 +66,8 @@ Buzzer module & Passive buzzer, BC337, 1N4148 & No firmware change\\
 100 nF on inputs, 1 A fuse & Not fitted & Reed gives 3--5 edges in about 1 ms\\
 NXP MFRC522 & Module reports version \texttt{0x82} & Probably a clone; reads cards well\\
 STM32CubeProgrammer & \texttt{st-flash} 1.9.0 & Works with the clone ST-LINK\\
-Multimeter, logic analyzer & Not available & Current and latency not measured\\\bottomrule
+Door model & Not built & Shown on breadboards; magnet moved by hand\\
+Multimeter, logic analyzer & Not available & Current and latency only calculated or simulated\\\bottomrule
 \end{tabular}
 \end{frame}
 
@@ -143,14 +144,14 @@ Multimeter, logic analyzer & Not available & Current and latency not measured\\\
 \centering
 \begin{tikzpicture}
 \foreach \n/\c [count=\i from 0] in {FR-1/mid,FR-2/mid,FR-3/mid,FR-4/mid,FR-5/ok,FR-6/mid,FR-7/mid,FR-8/mid,FR-9/ok,FR-10/ok,FR-11/mid,FR-12/ok,FR-13/mid,
-  NFR-1/no,NFR-2/no,NFR-3/no,NFR-4/no,NFR-5/fail,NFR-6/mid,NFR-7/mid,NFR-8/mid,NFR-9/ok}
+  NFR-1/no,NFR-2/no,NFR-3/no,NFR-4/fail,NFR-5/fail,NFR-6/mid,NFR-7/mid,NFR-8/mid,NFR-9/ok}
   {\pgfmathtruncatemacro{\r}{\i/8}\pgfmathtruncatemacro{\k}{mod(\i,8)}\node[tile=\c] at (1.7*\k,-\r) {\n};}
 \end{tikzpicture}
 \par\vspace{0.5cm}\raggedright\small
 \textcolor{ok}{\textbf{Pass}}: target measured and met\par\smallskip
-\textcolor{mid}{\textbf{Partial}}: works on the board, but part of the target was not measured (range, pulse width, 20 users, 100 cycles)\par\smallskip
-\textcolor{no}{\textbf{Not measured}}: unlock latency, exit latency, current, size and weight\par\smallskip
-\textcolor{fail}{\textbf{Fail}}: cost, 1711.95 TL against a limit of 1500 TL (578 TL of it for breadboards and wires)
+\textcolor{mid}{\textbf{Partial}}: works on the board, but part of the target was not tested (range, pulse width, 20 users, 100 cycles)\par\smallskip
+\textcolor{no}{\textbf{Not verified}}: unlock latency (81 ms calculated), exit latency (10.8 ms simulated), current (70.5 mA calculated)\par\smallskip
+\textcolor{fail}{\textbf{Fail}}: no enclosure built; cost 1711.95 TL against 1500 TL (578 TL for breadboards and wires)
 \end{frame}
 
 \begin{frame}{Demo}
@@ -175,7 +176,7 @@ Multimeter, logic analyzer & Not available & Current and latency not measured\\\
 \column{0.44\textwidth}\textbf{Next version}
 \begin{itemize}\setlength{\itemsep}{8pt}
 \item Measure latency and current
-\item Soldered board with fuse and capacitors
+\item Soldered board in an enclosure, with fuse and capacitors
 \item 30 ms debounce for the door sensor
 \item Card authentication and a stronger PIN hash
 \end{itemize}

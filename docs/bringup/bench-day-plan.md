@@ -2,7 +2,7 @@
 
 Order matters: each block uses only parts that the block before has proved. Write the measured values
 into the checklists ([B](step-b-checklist.md), [C](step-c-checklist.md), [D](step-d-checklist.md));
-Claude does not mark PASS.
+a PASS needs a measured value.
 
 ## The evening before (no board needed)
 1. Build all images once. A test pin choice stays in the CMake cache, so probe builds get their
@@ -23,7 +23,7 @@ Claude does not mark PASS.
 ## On the day
 | Time | Block | Image | Do | Go on only if |
 |---|---|---|---|---|
-| 0:00 | 1. Power, no modules | – | Wiring check against the pin map in `CLAUDE.md`. 5 V and 3.3 V rails with the multimeter, no short. CP2102 TX is 3.3 V, all grounds joined | rails within ±5 % |
+| 0:00 | 1. Power, no modules | – | Wiring check against the pin map in the [README](../../README.md#pin-map). 5 V and 3.3 V rails with the multimeter, no short. CP2102 TX is 3.3 V, all grounds joined | rails within ±5 % |
 | 0:10 | 2. Flash + boot | hw-demo | B1, B2, B3, B4, B16 | banner, `BOOT`, `CRC unit OK` |
 | 0:20 | 3. Servo first | hw-demo | Connect all 8 analyzer channels once. B6 **with the servo unplugged**, then plug it in: B7, B8, B9, B5 | pulses 600 / 1500 µs; no reset when the servo moves |
 | 0:35 | 4. Door, sound, supply | hw-demo | B10, B11, B12, B13; start B14 and leave it running | B12 near 0 mA |

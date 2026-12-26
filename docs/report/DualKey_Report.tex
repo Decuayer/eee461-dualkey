@@ -14,7 +14,7 @@
 
 % ---- values only the author can give --------------------------------------------------
 \newcommand{\CostFinal}{1711.95}
-\newcommand{\CostComment}{Sum of the item prices in two orders (\code{docs/evidence/cost.md}); shipping is not shown there. Breadboards and jumper wires cost 578.09~TL instead of the planned 150~TL, which is more than the whole difference of 417.16~TL. The planned spare MCU board was not bought; with it the total would be about 1911~TL.}
+\newcommand{\CostComment}{Sum of the item prices in two orders (\code{docs/evidence/cost.md}); shipping is not shown there. Breadboards and jumper wires cost 578.09~TL instead of the planned 150~TL. The planned spare MCU board was not bought.}
 \newcommand{\CostMeasured}{1711.95~TL, 211.95~TL over the limit, without the planned spare MCU board}
 \newcommand{\CostVerdict}{\fail}
 \newcommand{\VideoEntry}{Uploaded to IEULearn as \texttt{EEE461\_Video\_Cucu.mp4}}
@@ -33,7 +33,7 @@
 \newcommand{\code}[1]{\texttt{\small #1}}
 \newcommand{\pass}{\textcolor{green!40!black}{\textbf{Pass}}}
 \newcommand{\partialv}{\textcolor{orange!75!black}{\textbf{Partial}}}
-\newcommand{\nm}{\textcolor{red!70!black}{\textbf{Not \mbox{measured}}}}
+\newcommand{\nv}{\textcolor{black!60}{\textbf{Not \mbox{verified}}}}
 \newcommand{\fail}{\textcolor{red!70!black}{\textbf{Fail}}}
 \emergencystretch=1.5em
 \renewcommand{\arraystretch}{1.12}
@@ -81,8 +81,8 @@ DualKey opens a door only for a registered MIFARE card and its 4-digit PIN. I bu
 with a card reader, keypad, OLED, servo bolt, door sensor, exit button and a PC log. The full application runs on the real board. In
 17 logged runs all 787 UART frames had a valid CRC-8 and none contained a PIN. The keypad test gave 160 of 160 correct keys. A card is
 read in 2.91--3.85~ms, the bolt relocks 5.000~s after the door closes, the door alarm starts after 15.000~s, the lockout lasts 30.000~s,
-and the watchdog restarts a hung board in 1.06~s. The access functions therefore work as proposed. Supply current and unlock latency
-could not be measured without a multimeter and a logic analyzer, so objectives O3 and O4 remain unproven. The parts cost 1711.95~TL, above the 1500~TL limit.
+and the watchdog restarts a hung board in 1.06~s. The access functions therefore work as proposed. Objectives O3 (latency) and O4
+(supply current) need instruments that I did not have, so they are not verified on hardware. The parts cost 1711.95~TL, above the 1500~TL limit.
 
 \section{Changes since the proposal}
 No feature was dropped. Table~\ref{tab:chg} lists what differs from the proposal.
@@ -99,7 +99,8 @@ Buzzer module (6.2, 8) & Bare passive buzzer, BC337 NPN transistor, 1~k$\Omega$ 
 Perfboard (6.4) & All bench tests ran on breadboards & The tested breadboard circuit was kept; a soldered board is left for the next version\\
 MFRC522 reader (6.2) & The module reports version \code{0x82} & NXP parts report \code{0x91} or \code{0x92}~\cite{rc}, so this is probably a compatible clone. 4-byte cards read without errors\\
 CubeIDE, ST tools (5.1) & CMake with the Arm GNU toolchain; \code{st-flash}~1.9.0~\cite{stlink} & One build for PC, CI and board. The STM32CubeProgrammer installer froze and the tool did not connect to the clone ST-LINK\\
-Test equipment (8, 9) & No multimeter, logic analyzer or bench supply & Not available during bring-up. Voltages come from the on-board ADC, times from the 1~MHz MCU clock in the UART log. Current and sub-millisecond times stay open (Section~\ref{sec:tests})\\
+Door model (6.5) & Not built. All parts are on two breadboards; the magnet of the door sensor is moved by hand & Every electrical function can be shown without it, but NFR-4 is not met\\
+Test equipment (8, 9) & No multimeter, logic analyzer or bench supply & Not available. Voltages come from the on-board ADC, times from the 1~MHz MCU clock in the UART log. Section~\ref{sec:tests} lists what this leaves open\\
 Relock after an alarm (4.1, 7.1) & The bolt locks at once when the door closes after an alarm & The door has already stood open for more than 15~s, so another 5~s gives no benefit\\
 Exit button filter (6.2.1) & The 30~ms are counted from the release, not from the press & Release bounce came through as a second press in simulation\\
 Keypad scan (7.4) & All four rows in every 10~ms tick & One row per tick would need 40~ms per scan and break the 20~ms debounce\\
@@ -138,7 +139,7 @@ PC link / programmer & CP2102 / ST-LINK V2 clone & USART1 / SWD & PA9, PA10 / PA
 \end{table}
 
 \begin{figure}[ht]\centering
-\includegraphics[width=0.72\textwidth]{../figures/prototype.jpg}
+\includegraphics[width=0.60\textwidth]{../figures/prototype.jpg}
 \caption{Prototype running the application: OLED \code{DUALKEY / READY / 5V 5.16V}, red LED on (bolt locked). Left: programmer, PC link and door sensor. Bottom: servo bolt. Right: keypad and cards.}\label{fig:photo}\end{figure}
 
 \subsection{Firmware}
@@ -154,27 +155,31 @@ AI tools were used as assistants for firmware, tests and documents; the wiring a
 \caption{Access state machine (\code{app/access\_fsm.c}).}\label{fig:fsm}\end{figure}
 
 \subsection{Power}
-No multimeter was available, so \textbf{no current was measured} and Table~\ref{tab:pwr} shows only the estimates of Prop.~6.3. The only electrical measurements are voltages
-from the ADC divider, sampled once per second: 5.15--5.17~V on the 5~V rail and 3.33~V on the AMS1117 output. In one run a sample taken 0.15~s after the servo started to
+Table~\ref{tab:pwr} gives the calculated power budget; the current was not measured, because no multimeter was available. Voltages were measured
+with the ADC divider, sampled once per second: 5.15--5.17~V on the 5~V rail and 3.33~V on the AMS1117 output. In one run a sample taken 0.15~s after the servo started to
 move read 4.88~V, a dip of about 0.28~V; the board did not reset. The readings assume a 3.30~V ADC reference. The programmer reported 3.24~V for this supply, so they may be up to 2~\% too high.
 
 \begin{table}[ht]\centering\footnotesize
-\caption{Supply current at 5~V.}\label{tab:pwr}
+\caption{Calculated supply current at 5~V.}\label{tab:pwr}
 \begin{tabularx}{\textwidth}{@{}P{5.2cm}llL@{}}
 \toprule
-\textbf{Mode} & \textbf{Estimated (mA)} & \textbf{Measured (mA)} & \textbf{How measured}\\\midrule
-Idle (WFI sleep, OLED off) & 62.4 & Not measured & Needs a multimeter in series\\
-Average in normal use & 70.5 & Not measured & Needs a multimeter in series\\
-Active, servo moving & 374.8 & Not measured & Needs a shunt and an oscilloscope\\
-Worst case, servo stalled & 675 & Not measured & Needs a shunt and an oscilloscope\\
+\textbf{Mode} & \textbf{Estimated (mA)} & \textbf{Measured (mA)} & \textbf{How obtained}\\\midrule
+Idle (WFI sleep, OLED off) & 62.4 & -- & Calculated (Prop.~6.3)\\
+Average in normal use & 70.5 & -- & Calculated (Prop.~6.3)\\
+Active, servo moving & 374.8 & -- & Calculated (Prop.~6.3)\\
+Worst case, servo stalled & 675 & -- & Calculated (Prop.~6.3)\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \section{Test results}\label{sec:tests}
-The verdicts in Table~\ref{tab:res} use bench measurements on the real board only (for the cost, the order prices). \pass: the target was measured and met. \partialv: the function works on the board, but the stated part
-of the target was not measured. \nm: no bench value exists. \fail: the target is missed; this applies only to the cost (NFR-5). Other evidence is named as such: host tests (16 programs, 49\,298 checks, all pass) run the application code
+The verdicts in Table~\ref{tab:res} use bench measurements on the real board only (for the cost, the order prices). \pass: the target was measured and met. \partialv: the function works on the board, but one part
+of the target was not tested. \nv: no hardware measurement exists. \fail: the target is missed. Other evidence is named as such: host tests (16 programs, 49\,298 checks, all pass) run the application code
 on the PC; Wokwi values come from a run before a later fix of the time base and were not repeated.
+
+\textbf{Not verified on hardware.} Without a multimeter, logic analyzer and bench supply I could not measure the supply current (NFR-3), the latencies (NFR-1, NFR-2), the display update time (FR-6), pulse widths, tone
+frequencies and the scan period (FR-2, FR-4, FR-7), the time to the first servo pulse (NFR-7) or the 4.5~V threshold (FR-13). Tested on a smaller scale than planned, or only on the PC, are: read range and 7-byte cards (FR-1),
+5 keys/s (FR-2), the 10~s PIN limit (FR-3), 20 users (FR-8), exit from the other states (FR-11), 100 cycles (NFR-6), 50 invalid attempts (NFR-8) and the stack use at run time (NFR-9).
 
 {\footnotesize
 \begin{xltabular}{\textwidth}{@{}lP{2.6cm}P{3.7cm}LP{1.65cm}@{}}
@@ -182,34 +187,34 @@ on the PC; Wokwi values come from a run before a later fix of the time base and 
 \textbf{Req.} & \textbf{Requirement} & \textbf{Target (proposal)} & \textbf{Measured result} & \textbf{Verdict}\\\midrule\endfirsthead
 \toprule\textbf{Req.} & \textbf{Requirement} & \textbf{Target (proposal)} & \textbf{Measured result} & \textbf{Verdict}\\\midrule\endhead
 \bottomrule\endlastfoot
-FR-1 & Read card UID & $\geq$ 3~cm; $<$ 200~ms; 4 or 7~bytes & 2.91~ms and 3.85~ms (4-byte card, 2 reads, L1). Range and 7-byte cards not tested & \partialv\\
-FR-2 & Keypad scan, debounce & 10~ms $\pm$1~\%; 0 missed or double keys at 5 keys/s & 160/160 keys, 0 double, 0 missed, at about 2.3 keys/s (L2). Scan period not measured; Wokwi 9.98--10.02~ms & \partialv\\
-FR-3 & Card and correct PIN & Only a valid pair opens; PIN limit 10~s & 7 grants; 11 wrong PINs and 7 unknown cards denied (L3--L6). The 10~s limit was checked in host tests only & \partialv\\
-FR-4 & Servo bolt, relock & 1500/600~\textmu s $\pm$10; relock 5.0~s $\pm$0.1 after door closes & Relock 5.000~s, 4 of 4 (L3--L6). Pulse width not measured; Wokwi 1500.0/600.0~\textmu s & \partialv\\
+FR-1 & Read card UID & $\geq$ 3~cm; $<$ 200~ms; 4 or 7~bytes & 2.91~ms and 3.85~ms (4-byte card, 2 reads, L1) & \partialv\\
+FR-2 & Keypad scan, debounce & 10~ms $\pm$1~\%; 0 missed or double keys at 5 keys/s & 160/160 keys, 0 double, 0 missed, at about 2.3 keys/s (L2). Scan period 9.98--10.02~ms in Wokwi & \partialv\\
+FR-3 & Card and correct PIN & Only a valid pair opens; PIN limit 10~s & 7 grants; 11 wrong PINs and 7 unknown cards denied (L3--L6). 10~s limit: host test & \partialv\\
+FR-4 & Servo bolt, relock & 1500/600~\textmu s $\pm$10; relock 5.0~s $\pm$0.1 after door closes & Relock 5.000~s, 4 of 4 (L3--L6). Pulses 1500.0/600.0~\textmu s in Wokwi & \partialv\\
 FR-5 & Lockout & 3 wrong PINs, 30~s $\pm$0.5 & 30.000~s after the third wrong PIN (L6) & \pass\\
-FR-6 & OLED, masked PIN & Update $<$ 100~ms; digits as \code{*} & Only \code{*} visible. Update time not measured & \partialv\\
-FR-7 & Tones and LEDs & 2~kHz 100~ms; 1~kHz 1~s & Tones heard, LEDs correct. Frequency not measured; Wokwi 2.00~kHz, 100.0~ms (key tone) & \partialv\\
-FR-8 & Users in flash & 20 users, CRC-32, kept after power loss & 2 users kept after a power cut and a watchdog reset (L6). 20 users in host tests only & \partialv\\
-FR-9 & Enrol and delete & Master card or UART; $<$ 30~s per user & By keypad: added in 14.4~s and 21.9~s; 2 users deleted (L3--L5). UART \code{ADD}/\code{DEL} in host tests only & \pass\\
+FR-6 & OLED, masked PIN & Update $<$ 100~ms; digits as \code{*} & Only \code{*} visible, never a digit & \partialv\\
+FR-7 & Tones and LEDs & 2~kHz 100~ms; 1~kHz 1~s & Tones heard, LEDs correct. Key tone 2.00~kHz, 100.0~ms in Wokwi & \partialv\\
+FR-8 & Users in flash & 20 users, CRC-32, kept after power loss & 2 users kept after a power cut and a watchdog reset (L6). 20 users: host test & \partialv\\
+FR-9 & Enrol and delete & Master card or UART; $<$ 30~s per user & By keypad: added in 14.4~s and 21.9~s; 2 users deleted (L3--L5). UART \code{ADD}/\code{DEL}: host test & \pass\\
 FR-10 & UART event log & 115200 8N1; CRC-8; 100~\% of events & 787/787 frames valid, 0 malformed, no overflow report (17 runs) & \pass\\
-FR-11 & Exit button & Opens in every state & Opened from idle and 3.1~s into a lockout (L6). Other states in host tests only & \partialv\\
+FR-11 & Exit button & Opens in every state & Opened from idle and 3.1~s into a lockout (L6). All states: host test & \partialv\\
 FR-12 & Door-open alarm & After 15~s, 4~kHz & 15.000~s after opening, 2 of 2; clears on closing (L4, L5) & \pass\\
-FR-13 & 5~V monitor & 1~Hz; warn below 4.5~V $\pm$0.1 & 1~Hz samples; warnings at 3.60~V and 3.53~V during power-off (L4, L6). Threshold not measured (no bench supply) & \partialv\\
+FR-13 & 5~V monitor & 1~Hz; warn below 4.5~V $\pm$0.1 & 1~Hz samples; warnings at 3.60~V and 3.53~V during power-off (L4, L6) & \partialv\\
 \midrule
-NFR-1 & PIN to unlock & $<$ 100~ms & Not measured on bench (no logic analyzer). Estimate 81~ms & \nm\\
-NFR-2 & Exit to unlock & $<$ 60~ms & Not measured on bench (no logic analyzer). Wokwi 10.8~ms & \nm\\
-NFR-3 & Supply current & $<$ 100~mA average, $<$ 700~mA peak & Not measured (no multimeter). Estimate 70.5 / 675~mA & \nm\\
-NFR-4 & Size and weight & $\leq$ 200$\times$150$\times$60~mm, $<$ 500~g & Not measured & \nm\\
+NFR-1 & PIN to unlock & $<$ 100~ms & 81~ms calculated (Prop.~7.3) & \nv\\
+NFR-2 & Exit to unlock & $<$ 60~ms & 10.8~ms in Wokwi & \nv\\
+NFR-3 & Supply current & $<$ 100~mA average, $<$ 700~mA peak & 70.5 / 675~mA calculated (Prop.~6.3) & \nv\\
+NFR-4 & Size and weight & $\leq$ 200$\times$150$\times$60~mm, $<$ 500~g & Door model and enclosure not built & \fail\\
 NFR-5 & Cost & $<$ 1500~TL & \CostMeasured & \CostVerdict\\
-NFR-6 & Reliability & 100 cycles; restart $<$ 2~s after a hang & Restart in 1.06~s, cause \code{IWDG} logged (L6). 7 access cycles, not 100 & \partialv\\
-NFR-7 & Locked after reset & Within 1~s & Servo goes to the locked position at power-on (by eye). Time not measured; Wokwi 20.6~ms & \partialv\\
+NFR-6 & Reliability & 100 cycles; restart $<$ 2~s after a hang & Restart in 1.06~s, cause \code{IWDG} logged (L6). 7 access cycles & \partialv\\
+NFR-7 & Locked after reset & Within 1~s & Servo goes to the locked position at power-on (by eye); after 20.6~ms in Wokwi & \partialv\\
 NFR-8 & PIN never shown & 0 PIN digits in 50 frames; 0 false accepts & 0 PIN-like fields in 787 frames (186 from the application) and none on the OLED. 18 invalid attempts denied, 50 planned & \partialv\\
-NFR-9 & Memory & $<$ 48~KB flash, $<$ 16~KB RAM & 26\,176~B flash, 7\,824~B RAM with 2~KB stack reserve (debug build). Real stack use not read & \pass\\
+NFR-9 & Memory & $<$ 48~KB flash, $<$ 16~KB RAM & 26\,176~B flash, 7\,824~B RAM with 2~KB stack reserve (debug build) & \pass\\
 \end{xltabular}}
 {\footnotesize\raggedright Logs in \code{docs/evidence/bench-logs/}: L1~\code{20261223-032439}, L2 \code{20261226-024638\_T-2}, L3 \code{20261223-034944},
 L4 \code{20261223-035957}, L5 \code{20261226-021149}, L6 \code{20261226-022643}.\par}
 
-\begin{figure}[ht]\centering\resizebox{0.93\textwidth}{!}{\input{../figures/timeline}}
+\begin{figure}[ht]\centering\resizebox{0.82\textwidth}{!}{\input{../figures/timeline}}
 \caption{Two door cycles measured on the board (log L5): relock 5.000~s after the door closes, and alarm 15.000~s after it opens.}\label{fig:time}\end{figure}
 
 \begin{figure}[ht]
@@ -234,21 +239,21 @@ $EVT,112120,LOCKOUT,U01,END*53
 \caption{Log L6. Left: lockout after the third wrong PIN, MCU time in ms. Right: forced hang and watchdog reset, PC time.}\label{fig:log}\end{figure}
 
 \textbf{Demonstration.} The demo shows: (1) power-on with the bolt locked; (2) a registered card and PIN, the bolt opening and the relock 5~s after the door closes; (3) an unknown card and three wrong PINs, the
-lockout, and the exit button opening the door during it; (4) the door held open until the alarm sounds after 15~s; (5) a power cut after which the users are still known. The PC log runs beside the prototype. The video covers the same steps.
+lockout, and the exit button opening the door during it; (4) the door held open until the alarm sounds after 15~s; (5) a power cut after which the users are still known. The PC log runs beside the prototype. The video shows two registered cards with their PINs, the relock, the door alarm, three wrong PINs with the lockout, the exit button ending it, the admin menu with the master key fob, and the PC log with \code{LIST} and a forced hang with the watchdog restart.
 
 \section{Discussion and conclusion}
 \textbf{Objectives.} O1 is partly met: the read time is about 50 times shorter than the limit, but the 3~cm range was not tested. O2 is partly met: all 18 invalid attempts were denied, not the planned
-50, and the right PIN with another user's card was not tried. O3 (latency) and O4 (current) are not proven. O5 is partly met with 2 users instead of 20. Every access function therefore works on the board, but the success criterion of Prop.~4.3,
+50, and the right PIN with another user's card was not tried. O3 (latency) and O4 (current) are supported only by calculation and simulation. O5 is partly met with 2 users instead of 20. Every access function works on the board, but the criterion of Prop.~4.3,
 all Must tests passed with instruments, is not reached.
 
-\textbf{Limitations.} The largest gap is the missing test equipment, which should have been reserved before the parts arrived. The parts cost 1711.95~TL and miss the 1500~TL limit, mainly because of a second order of breadboards and wires. The prototype is on breadboards and has no fuse. MIFARE UIDs can be cloned~\cite{garcia}, and somebody with a
+\textbf{Limitations.} Test equipment should have been reserved before the parts arrived. The parts cost 1711.95~TL and miss the 1500~TL limit, mainly because of a second order of breadboards and wires. The prototype is on breadboards and has no fuse. MIFARE UIDs can be cloned~\cite{garcia}, and somebody with a
 flash dump can try all $10^4$ PINs against the salted FNV-1a hash, so DualKey is not for real security use.
 
 \textbf{Lessons learned.} (1) \emph{A simulator can mislead.} In Wokwi~\cite{wokwi} a 10~s timeout fired after 3~s. Review found a real race in my TIM4 overflow code, but a probe showed that the false timeout itself came from interrupts running inside masked
 sections, which the ARMv7-M architecture forbids~\cite{arm}. The race was fixed; it was never seen on hardware. (2) \emph{Small parts matter.} Without 100~nF on the reed input, each closing gives several \code{DOOR} frames. (3) \emph{Logs replace some instruments.} Time stamps with a CRC
 gave second-scale timing without extra equipment, but not pulse widths or current.
 
-\textbf{Next version.} First, a soldered board with the fuse, the 100~nF capacitors and a 30~ms debounce for the door sensor in firmware. Second, card authentication with a stronger PIN hash, so that a copied UID is not enough.
+\textbf{Next version.} First, a soldered board in an enclosure with the fuse, the 100~nF capacitors and a 30~ms debounce for the door sensor in firmware. Second, card authentication with a stronger PIN hash, so that a copied UID is not enough.
 
 \section{Cost and work division}
 {\small

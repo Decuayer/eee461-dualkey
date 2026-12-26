@@ -1,13 +1,13 @@
-# DualKey — Hardware Bring-Up & Bench Test Handoff (for Final Report)
+# DualKey — Hardware Bring-Up & Bench Test Record
 
 **Prepared:** 26.12.2026  
 **Author / Bench Operator:** Demir Cucu (individual project, 100% contribution)  
 **Target Branch / Repo:** `develop` — `https://github.com/Decuayer/eee461-dualkey`  
 **Raw Bench Evidence:** `docs/evidence/bench-logs/` (17 non-empty UART capture sessions; **787 / 787 frames CRC-8 valid, 0 CRC errors, 0 malformed lines, 0 PIN-like fields**)
 
-> **Note for Claude (Report & Slides Authoring):**  
-> This document records every physical assembly step, troubleshooting event, actual bench measurement, and exact log pointer from our hardware bring-up sessions (17.12, 23.12, and 26.12.2026).  
-> **Strict honesty rule:** Only items marked **Bench-Verified** below were physically measured on the real STM32 Blue Pill prototype. Items requiring a multimeter (current draw) or a logic analyzer (sub-ms pulse widths / ISR timing) were **not** measured on the bench because neither instrument was available; report them honestly (or clearly distinguish bench vs. Wokwi sim / host-test evidence).
+> **Scope of this record:**  
+> This document records every physical assembly step, troubleshooting event, actual bench measurement, and exact log pointer from the hardware bring-up sessions (17.12, 23.12, and 26.12.2026).  
+> **Strict honesty rule:** Only items marked **Bench-Verified** below were physically measured on the real STM32 Blue Pill prototype. Items requiring a multimeter (current draw) or a logic analyzer (sub-ms pulse widths / ISR timing) were **not** measured on the bench because neither instrument was available; for these, bench, Wokwi and host-test evidence is kept apart. The final verdicts are in [test-log.md](../test-log.md) and the report; they are stricter than the status column of section 6.2.
 
 ---
 
@@ -161,13 +161,3 @@ In addition to the software deviations already documented in `docs/STATUS.md` (�
 | **NFR-8** | No plaintext PIN leak | 0 PINs on OLED or UART | **0 PIN-like fields** across all 787 logged frames (`T-21`); OLED shows `*` only | **Pass (Bench)** |
 | **NFR-9** | Memory budget | ≤ 48 KB flash, ≤ 16 KB RAM | `hw-debug`: **26,176 B** flash, **7,824 B** RAM (incl. 2 KB stack); `hw-release`: **22,432 B** flash (build-enforced); runtime `g_stack_used` not read via debugger | **Pass (Static build)** |
 | **T-16** | Current consumption (§4.4) | Avg ~70 mA, peak ~675 mA | **Not measured** (no multimeter); supply stayed stable at `5.16–5.17 V` during servo motion | **Not measured (no DMM)** |
-
----
-
-## 7. Action Items Remaining for Final Report & Demo (Demir + Claude)
-
-1. **Prototype Photo (§4.2):** Copy the working breadboard photo (`IMG_0789` showing `DUALKEY / READY / 5V 5.15V`, red LED, RC522, servo, keypad) into `docs/figures/` as JPG/PNG for `DualKey_Report.tex`.
-2. **Final Cost Table (§7):** Provide actual TL purchase totals for the components so Claude can fill Template §7.
-3. **Checklists & `STATUS.md`:** Use Section 6 above to populate the `Measured` / `Result` columns of `docs/bringup/step-b-checklist.md`, `step-c-checklist.md`, and `step-d-checklist.md` (keeping DMM/LA rows explicitly marked *N/A — no instrument*).
-4. **Demo Video (2–3 min, due 03.01.2027):** Film a 2–3 min walkthrough showing: boot (`DUALKEY`), valid card+PIN (`GRANT` + servo + 5 s `RELOCK`), wrong PIN ×3 (`LOCKOUT`), exit button breaking lockout, door-open 15 s `ALARM` + close clear, and live PC logger screen.
-5. **Presentation (30.12.2026) & Upload (03.01.2027):** Export `EEE461_Report_Cucu.pdf` (5–8 pages, IEEE refs) and `EEE461_Slides_Cucu.pdf`.

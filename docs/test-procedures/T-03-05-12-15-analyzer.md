@@ -11,7 +11,7 @@ Results go into `docs/test-log.md` from the measured values only.
 | D1 | PA1 | door reed, low = closed |
 | D2 | PA8 | servo PWM, **5 V level** |
 | D3 | PB3 | test pin |
-| D4 | PA2 | buzzer drive (BC547 base side, before the 1 k) |
+| D4 | PA2 | buzzer drive (BC337 base side, before the 1 k) |
 | D5 | PB10 | keypad column 3 |
 | D6 | PB15 | keypad row 4 (`#` = row 4, column 3) |
 | D7 | PA9 | UART TX, decoder *UART* 115200 8N1 |
