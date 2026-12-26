@@ -1,0 +1,28 @@
+{
+  "source": "COM3@115200 8N1",
+  "note": "",
+  "test": null,
+  "run_dir": "logs\\20261217-042448",
+  "started": "2026-12-17T04:24:48",
+  "duration_s": 174.733,
+  "rx_lines": 110,
+  "tx_lines": 0,
+  "frames": 1,
+  "crc_ok": 1,
+  "crc_bad": 0,
+  "crc_ok_ratio": "1/1",
+  "evt_valid": 1,
+  "types": {
+    "TEXT": 109,
+    "EVT": 1
+  },
+  "evt_codes": {
+    "BOOT": 1
+  },
+  "evt_results": {
+    "POR": 1
+  },
+  "malformed": [],
+  "mcu_resets": [],
+  "pin_like_fields": []
+}

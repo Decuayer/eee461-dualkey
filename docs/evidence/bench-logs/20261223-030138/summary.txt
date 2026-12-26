@@ -1,0 +1,17 @@
+DualKey UART log summary
+test        : -
+note        : -
+source      : COM3@115200 8N1
+started     : 2026-12-23T03:01:38   duration 1172.313 s
+lines rx/tx : 591 / 0
+frames      : 77   CRC ok 77, CRC bad 0
+valid EVT   : 77
+types       : {'TEXT': 514, 'EVT': 77}
+EVT codes   : {'BOOT': 5, 'EXIT': 5, 'DOOR': 64, 'RELOCK': 3}
+EVT results : {'POR': 5, 'OK': 8, 'OPEN': 32, 'CLOSED': 32}
+MCU resets  : 3
+   168330 ms: t_ms went back 36590 -> 0 (MCU reset?)
+   822346 ms: t_ms went back 182766 -> 0 (MCU reset?)
+   915895 ms: t_ms went back 83772 -> 0 (MCU reset?)
+PIN-like fields (NFR-8/T-21, want 0): 0
+bad / malformed lines: 0

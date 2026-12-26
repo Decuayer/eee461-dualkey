@@ -1,0 +1,21 @@
+{
+  "source": "COM3@115200 8N1",
+  "note": "",
+  "test": null,
+  "run_dir": "logs\\20261226-020102",
+  "started": "2026-12-26T02:01:02",
+  "duration_s": 0.038,
+  "rx_lines": 0,
+  "tx_lines": 0,
+  "frames": 0,
+  "crc_ok": 0,
+  "crc_bad": 0,
+  "crc_ok_ratio": "0/0",
+  "evt_valid": 0,
+  "types": {},
+  "evt_codes": {},
+  "evt_results": {},
+  "malformed": [],
+  "mcu_resets": [],
+  "pin_like_fields": []
+}

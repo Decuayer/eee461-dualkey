@@ -1,0 +1,53 @@
+{
+  "source": "COM3@115200 8N1",
+  "note": "",
+  "test": null,
+  "run_dir": "logs\\20261226-022643",
+  "started": "2026-12-26T02:26:43",
+  "duration_s": 434.802,
+  "rx_lines": 32,
+  "tx_lines": 3,
+  "frames": 30,
+  "crc_ok": 30,
+  "crc_bad": 0,
+  "crc_ok_ratio": "30/30",
+  "evt_valid": 27,
+  "types": {
+    "EVT": 27,
+    "TEXT": 2,
+    "NAK": 1,
+    "ACK": 2
+  },
+  "evt_codes": {
+    "VLOW": 1,
+    "BOOT": 2,
+    "STORE": 2,
+    "DENY": 7,
+    "LOCKOUT": 4,
+    "DOOR": 6,
+    "EXIT": 1,
+    "RELOCK": 1,
+    "ADMIN": 3
+  },
+  "evt_results": {
+    "3.53V": 1,
+    "POR": 1,
+    "PAGE_B": 2,
+    "BAD_PIN": 6,
+    "START": 2,
+    "END": 2,
+    "OPEN": 3,
+    "UNKNOWN_CARD": 1,
+    "OK": 2,
+    "CLOSED": 3,
+    "ENTER": 2,
+    "TIMEOUT": 1,
+    "IWDG": 1
+  },
+  "malformed": [],
+  "mcu_resets": [
+    "37888 ms: t_ms went back 922078 -> 0 (MCU reset?)",
+    "312028 ms: t_ms went back 269850 -> 0 (MCU reset?)"
+  ],
+  "pin_like_fields": []
+}
