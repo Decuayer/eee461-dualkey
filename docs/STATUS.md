@@ -1,7 +1,8 @@
 # DualKey – project status
 
-Last update: **10.12.2026** (Steps A–D on `develop`, tag **v0.5**, CI green; Step D sim runs incomplete, no bench test yet). Demo window from **21.12** (11 days), final
-report + code **31.12** (21 days). Spec: `docs/proposal/EEE461_Proposal_Cucu.pdf`.
+Last update: **26.12.2026** (prototype built, Steps B–D run on the bench, report and slides written).
+Presentation and demo **30.12.2026**; report, slides, demo video and code due **03.01.2027** (IEULearn).
+Spec: `docs/proposal/EEE461_Proposal_Cucu.pdf`. Current state: section 3g. Sections 1–3f are the history up to 10.12.
 
 ## 1. Audit at session start (09.12, `main` @ cf3c848)
 | Area | State found |
@@ -209,35 +210,67 @@ host test passes; **host-only** = passes on the PC with faked drivers, no Wokwi 
 | VLOW / VOK, TXOVF | **host-only** | `TXOVF,-,DROP:6` also appeared once in the sim (door bounce) |
 
 Known limit: door edges are logged without debounce. Wokwi's switch bounce (about 30 edges in
-25 ms) overflowed the 16-frame TX queue once (`TXOVF,-,DROP:6`). The board has 100 nF on PA1,
-so check T-13 / D9 for more than one `DOOR` frame per movement.
+25 ms) overflowed the 16-frame TX queue once (`TXOVF,-,DROP:6`). The 100 nF on PA1 was
+not fitted: the bench logs show 3–5 `DOOR` edges within about 1 ms per closing and no `TXOVF`.
 
 ## 3f. Report and slides
-Main source (the earlier outline, a Claude Doc, was merged in on 10.12): `docs/report/DualKey_Report.tex`,
-`docs/slides/DualKey_Slides.tex`, figures in `docs/figures/`. Every missing value is a TODO.
+Main source: `docs/report/DualKey_Report.tex`, `docs/slides/DualKey_Slides.tex`, figures in `docs/figures/`.
+Rewritten on 26.12 for the final report template; the build commands are in the file headers.
+
+## 3g. Bench results (17.12, 23.12, 26.12)
+Sources: `docs/bringup/bench-bringup-handoff.md`, `docs/evidence/bench-logs/` (17 non-empty runs), filled checklists
+B, C, D. Instruments: UART logger and the on-board ADC divider. **No multimeter and no logic analyzer.**
+Every number below was recomputed from `raw.log`.
+
+**Measured on the bench**
+| What | Result | Log |
+|---|---|---|
+| UART frames, CRC-8 | 787/787 valid, 0 malformed, no `TXOVF` | all runs |
+| T-2 keypad | 160/160, 0 doubles, 0 misses; about 2.3 presses/s (T-2 asks for about 5/s) | `20261226-024638_T-2` |
+| Card read time | 2.91 ms and 3.85 ms (2 reads, one 4-byte card) | `20261223-032439` |
+| Relock after door closed | 5000 ms (4 of 4) | `20261223-034944`, `-035957`, `20261226-021149`, `-022643` |
+| Door alarm | 15000 ms after opening (2 of 2), 15000 ms after the grant with the door already open (1) | `20261223-035957`, `20261226-021149` |
+| Lockout | 30000 ms; ended early by the exit button | `20261226-022643` |
+| Watchdog | `HANG` → `BOOT,-,IWDG` in 1.06 s | `20261226-022643` |
+| User table | 2 users kept over a power cut and an IWDG reset | `20261226-022643` |
+| Wrong attempts | 11 wrong PINs and 7 unknown cards denied, 7 grants | application runs |
+| PIN-like fields | 0 in 787 frames (186 of them from the application build) | all runs |
+| 5 V rail / 3.3 V rail (ADC, not calibrated) | 5.15–5.17 V / 3.33 V | `20261217-030447`, `-042926` |
+| 5 V rail while the servo starts | dips to 4.88 V, 0.15 s after `EXIT` (1 Hz samples, so the real minimum can be lower); no reset | `20261217-035820` |
+| Low-supply warning | `VLOW` at 3.60 V and 3.53 V while power was removed | `20261223-035957`, `20261226-022643` |
+
+**Not measured on the bench**
+| What | Other evidence |
+|---|---|
+| T-3 tick, T-5 pulse widths, T-8 tones, T-12 exit latency (no LA) | Wokwi values of section 3d, taken before the TIM4 time fix; no rerun |
+| T-7 OLED latency, T-15 PIN-to-unlock latency (no LA) | **none**; only the 81 ms estimate of proposal §7.3 for T-15 |
+| T-16 / B12 current (no DMM) | **none**; only the proposal budget |
+| D15 `g_stack_used` (no debugger session) | **none**; static RAM 7824 B incl. 2 KB stack reserve |
+| T-1 range series and 7-byte card | 7-byte path host-tested |
+| T-4 full 50 attempts, T-9 20 users × 20 cycles, T-19 100 cycles | host tests cover the logic |
+| T-14 threshold at 4.5 V ±0.1 V (no bench supply) | host-tested |
+| UART `ADD` / `DEL`, OLED hot unplug (D13), right PIN with another user's card | `ADD`/`DEL` host-tested; the other two: **none** |
+
+Note on resets: `20261217-035820` contains two `BOOT,-,POR` frames, each after a gap of 2 to 7 s in the log. A brown-out
+would restart at once, so this fits the supply being unplugged; the exact cause is not recorded.
 
 ## 4. Next (in order)
-**Feature freeze (user, 10.12):** until the board arrives no new features; only fixes for problems found in
-sim or on the bench, STATUS and test log kept current, ask before merging. Tag **v0.5** = 87f9ab0:
-firmware integrated, **not** verified on hardware.
+**Feature freeze** still holds: fixes only, ask before merging. Tag **v0.5** = 87f9ab0.
 
-1. User: bench day, `docs/bringup/bench-day-plan.md` (Steps B, C, D in about 2 hours).
-2. User: `scripts/run_all_sim.sh` once when the Wokwi quota is back (`--resume` continues after
-   another quota stop; `--vscode` prepares the runs by hand).
-3. Step E (20.12): bench fixes, latency tuning, test procedures, report.
+1. User: actual cost (report §7, NFR-5), demo video or link (§1), size and weight if a door model exists (NFR-4).
+2. User: review `docs/report` and `docs/slides`, then decide on merge, push and tag v1.0.
+3. If a logic analyzer or multimeter can be borrowed before 03.01: T-15, T-12, T-5 and T-16 first (all Must).
 
 ## 5. Blocked / needs the user
-- **Hardware bring-up of Steps A–D** on the bench. Not done by Claude.
-- **Wokwi CI quota** used up (free plan, monthly).
-- st-flash or STM32CubeProgrammer CLI on the Mac (or flash from CubeIDE).
+- The three items of section 4.1.
+- **Wokwi rerun** after the TIM4 fix (`scripts/run_all_sim.sh`) needs CI quota.
 
-## 6. Risks (dates against 21.12 demo / 31.12 deadline)
+## 6. Risks
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Schedule: v0.1 missed, firmware started 09.12 | H | Must-first order, drop list §12; Steps B+C compressed to 09–14.12 |
-| Wokwi Blue Pill HSE/PLL modelling unknown (docs say "72 MHz", RCC ✔) | M | if `clock_verify()` fails in sim, add a SIM-only HSI path, document |
-| I2C1 + DMA1 Ch6 with HAL I2C (errata ES096) | M | USART DMA first; OLED keeps blocking fallback, decision in architecture.md |
-| Hardware tests only by the user | M | precise checklists, early bench sessions (from 12.12) |
+| NFR-1, NFR-2, NFR-3 are Must but unmeasured | H | stated openly in the report; borrow instruments, see section 4.3 |
+| Loose breadboard wire during the live demo | M | record the demo video beforehand, bring it on 30.12 |
+| Reed bounce on closing (no 100 nF on PA1) | L | final state is always right; 30 ms software debounce proposed for v2 |
 
 ## 7. Deviations from proposal (must be listed in the report)
 1. **§7.5 example CRC**: `$EVT,123456,GRANT,U03,OK*5A` is wrong; the CRC-8/SMBUS of that body is
@@ -263,11 +296,19 @@ firmware integrated, **not** verified on hardware.
    only (D12); timing budget unchanged (≤ 24 ms, typical 3 ms). DMA is on the §12 drop list.
 10. **SPI1 MISO (PA6)**: alternate-function mode only in `SIM_BUILD`, because Wokwi feeds the SPI receiver only
    then (D1). On hardware PA6 is an input with pull-up, as RM0008 asks for a master.
-11. **Buzzer**: bare passive buzzer driven by a BC547 with 1 k from PA2; the planned module was out of stock.
-   Same pin, timer and polarity (PA2 low = off), no firmware change. BOM and current budget change (T-16, T-18).
+11. **Buzzer**: bare passive buzzer driven by a BC337 (1 k base resistor from PA2, 1N4148 flyback diode); the planned
+   module was out of stock. Same pin, timer and polarity (PA2 low = off), no firmware change.
 12. **T-23 added**: the proposal had no test for the register-level DMA transmit.
 13. **`hw-keylog` build for T-2**: the normal firmware never sends key values (NFR-8), so T-2 needs its own
    image. CMake refuses it together with the demo and release builds.
 
-Scope is unchanged (user, 10.12). Instrument for T-3, T-5, T-12, T-15: 24 MHz 8-channel USB logic analyzer with
-PulseView; procedure in `docs/test-procedures/T-03-05-12-15-analyzer.md`.
+14. **Relock after an alarm**: when the door closes in `DOOR_ALARM`, the bolt relocks at once, not after 5 s (D21).
+15. **100 nF capacitors** (PB1, PA0, PA1) not fitted, not in the order. Effect: 3–5 reed edges within about 1 ms on closing.
+16. **1 A PTC fuse** (§6.3, §6.4, §13) not fitted, not in the order: the 5 V adapter is the only overcurrent protection.
+17. **RC522 version byte `0x82`**, not one of the NXP values `0x91`/`0x92`: probably a compatible clone. 4-byte reads work.
+18. **Tools**: CMake + Arm GNU toolchain instead of CubeIDE, `st-flash 1.9.0` instead of STM32CubeProgrammer (the
+   installer froze and the clone ST-LINK did not connect).
+19. **Breadboard**: the bench tests ran on breadboards, not on the perfboard of §6.4.
+20. **Measurement scope**: no DMM, logic analyzer or bench supply, so the tests listed in section 3g stay open.
+
+Features are unchanged (user, 10.12).
