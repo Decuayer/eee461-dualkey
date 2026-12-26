@@ -1,0 +1,29 @@
+% DualKey - block diagram of the system as built. Origin: own.
+\begin{tikzpicture}[
+  dev/.style={bx=#1, font=\scriptsize, text width=3.5cm, minimum height=0.95cm, rounded corners=2pt},
+  wl/.style={font=\scriptsize, align=center, fill=white, inner sep=1pt}]
+\node[bx=blue!12, very thick, text width=3.1cm, minimum height=7.4cm, rounded corners=3pt] (mcu) at (0,0)
+  {\textbf{STM32F103C8T6}\\Blue Pill\\[3pt]Cortex-M3, 72 MHz\\64 KB flash\\20 KB RAM\\[3pt]on-board 3.3 V LDO\\8 MHz HSE};
+\node[dev=orange!12] (rfid) at (-7.6, 3.1) {\textbf{MFRC522} card reader\\3.3 V (AMS1117)};
+\node[dev=orange!12] (oled) at (-7.6, 1.55) {\textbf{SSD1306} OLED 128$\times$64\\3.3 V (AMS1117)};
+\node[dev=gray!12]   (key)  at (-7.6, 0)   {\textbf{4$\times$4 membrane} keypad};
+\node[dev=gray!12]   (exi)  at (-7.6,-1.55){\textbf{Exit button}, 6$\times$6 mm};
+\node[dev=gray!12]   (reed) at (-7.6,-3.1) {\textbf{MC-38} door reed};
+\node[dev=red!10]    (srv)  at (7.6, 3.1)  {\textbf{SG90} servo (bolt)\\5 V, 470 \textmu F};
+\node[dev=red!10]    (buz)  at (7.6, 1.55) {\textbf{BC337} + passive buzzer\\5 V, 1N4148};
+\node[dev=gray!12]   (led)  at (7.6, 0)    {\textbf{LEDs} red / green\\330 $\Omega$};
+\node[dev=green!12]  (pc)   at (7.6,-1.55) {\textbf{CP2102} USB--UART\\to the PC logger};
+\node[dev=green!12]  (stl)  at (7.6,-3.1)  {\textbf{ST-LINK V2}\\flash and debug};
+\foreach \n/\y/\t/\d in {rfid/3.1/{SPI1 4.5 Mbit/s, PA4--PA7\\RST: PB0}/<->,oled/1.55/{I2C1 400 kHz\\PB6 SCL, PB7 SDA}/<-,
+  key/0/{GPIO matrix, rows PB12--15\\columns PB8--11}/<->,exi/-1.55/{EXTI0, PA0\\falling edge}/->,reed/-3.1/{EXTI1, PA1\\both edges}/->}
+  \draw[\d,>={Stealth[length=2mm]},thick] (\n.east) -- node[wl]{\t} (mcu.west|-0,\y);
+\foreach \n/\y/\t/\d in {srv/3.1/{TIM1\_CH1 50 Hz, PA8\\open-drain, 4.7 k to 5 V}/->,buz/1.55/{TIM2\_CH3 1/2/4 kHz\\PA2 through 1 k}/->,
+  led/0/{GPIO\\PB4 red, PB5 green}/->,pc/-1.55/{USART1 115200 8N1\\PA9 TX (DMA), PA10 RX}/<->,stl/-3.1/{SWD\\PA13, PA14}/<->}
+  \draw[\d,>={Stealth[length=2mm]},thick] (mcu.east|-0,\y) -- node[wl]{\t} (\n.west);
+\node[dev=yellow!20] (usb) at (-7.6,-4.9) {\textbf{5 V USB adapter}};
+\node[dev=yellow!20] (div) at (0,-4.9) {\textbf{10 k / 10 k} divider};
+\node[dev=yellow!20] (ams) at (7.6,-4.9) {\textbf{AMS1117-3.3} module\\3.3 V for reader and OLED};
+\draw[ar,red!70!black] (usb) -- node[wl]{5 V rail} (div);
+\draw[ar,red!70!black] (usb.south) -- ++(0,-0.3) -| node[wl,pos=0.25]{5 V rail (also Blue Pill, servo, buzzer)} (ams.south);
+\draw[ar] (div) -- node[wl]{ADC1\_IN9, PB1} (mcu);
+\end{tikzpicture}

@@ -1,157 +1,215 @@
-% DualKey - presentation, DRAFT. Origin: own.
-% Build: cd docs/slides && latexmk -pdf DualKey_Slides.tex
+% DualKey - presentation of 30.12.2026. Origin: own.
+% Build: cd docs/slides && latexmk -pdf -jobname=EEE461_Slides_Cucu DualKey_Slides.tex
+% Bench numbers: docs/evidence/bench-logs/, same values as in docs/report.
 \documentclass[aspectratio=169,11pt]{beamer}
 \usetheme{default}\usecolortheme{dove}
 \setbeamertemplate{navigation symbols}{}
 \setbeamertemplate{footline}{\hfill\scriptsize\insertframenumber\hspace{1em}\vspace{0.6em}}
 \setbeamerfont{frametitle}{series=\bfseries,size=\Large}
 \usepackage[T1]{fontenc}
-\usepackage{lmodern,booktabs,tikz}
+\usepackage[utf8]{inputenc}
+\hypersetup{pdftitle={DualKey},pdfauthor={Demir Cücü}}
+\usepackage{lmodern,booktabs,array,tikz,textcomp}
 \input{../figures/style}
-\newcommand{\todo}[1]{\colorbox{yellow!50}{\small\textbf{TODO:} #1}}
+\graphicspath{{../figures/}}
+\definecolor{ok}{RGB}{25,110,60}\definecolor{mid}{RGB}{185,105,0}\definecolor{no}{RGB}{110,110,110}\definecolor{fail}{RGB}{170,35,35}
+\newcommand{\num}[3]{\node[align=center,text width=4.2cm] at #1 {{\fontsize{23}{26}\selectfont\bfseries\color{ok}#2}\\[4pt]\small #3};}
+\tikzset{tile/.style={minimum width=1.5cm,minimum height=0.8cm,font=\scriptsize\bfseries,text=white,rounded corners=2pt,fill=#1}}
 \title{DualKey}
 \subtitle{Two-factor door access controller on STM32F103}
-\author{Demir Cücü}\date{EEE 461 Embedded System Design, December 2026 (draft)}
+\author{Demir Cücü}\date{EEE 461 Embedded System Design, 30.12.2026}
 \begin{document}
-\begin{frame}\titlepage\end{frame}
 
-\begin{frame}{A lost card must not open the door}
-\begin{itemize}\setlength{\itemsep}{8pt}
-\item Cheap MIFARE cards can be copied; a card alone is not enough
-\item DualKey asks for a \textbf{card and a 4-digit PIN}
-\item Three wrong PINs lock the keypad for 30 s
-\item The exit button always opens, in every state
-\item After any reset the bolt is locked within 1 s
-\end{itemize}
-\vfill\todo{photo of the door model}
+\begin{frame}[plain]
+\begin{columns}[c]
+\column{0.42\textwidth}{\Huge\bfseries DualKey}\par\medskip Two-factor door access controller on STM32F103\par\bigskip\small Demir Cücü\par EEE 461 Embedded System Design\par 30.12.2026
+\column{0.54\textwidth}\includegraphics[width=\textwidth]{prototype.jpg}
+\end{columns}
 \end{frame}
 
-\begin{frame}{Five objectives with numbers}
-\begin{tabular}{@{}lll@{}}\toprule
- & Objective & Measured\\\midrule
-O1 & Card UID at 3 cm in less than 200 ms & \todo{T-1}\\
-O2 & 0 false accepts in 50 attempts & \todo{T-4}\\
-O3 & Unlock command in less than 100 ms, bolt open in 300 ms & \todo{T-15}\\
-O4 & Average current below 100 mA & \todo{T-16}\\
-O5 & 20 users kept over 20 power cycles & \todo{T-9}\\\bottomrule
-\end{tabular}
+\begin{frame}{A copied card alone must not open the door}
+\centering
+\begin{tikzpicture}
+\node[st=orange!15,minimum width=3.2cm,minimum height=1.6cm] (c) at (0,1.2) {\normalsize\textbf{Card}\\something you have};
+\node[st=blue!10,minimum width=3.2cm,minimum height=1.6cm] (p) at (0,-1.2) {\normalsize\textbf{4-digit PIN}\\something you know};
+\node[st=white,minimum width=2.2cm,minimum height=1.4cm] (a) at (5,0) {\normalsize\textbf{both}\\correct?};
+\node[st=green!15,minimum width=3.2cm,minimum height=1.6cm] (o) at (10,1.2) {\normalsize\textbf{Bolt opens}\\relocks after 5 s};
+\node[st=red!12,minimum width=3.2cm,minimum height=1.6cm] (d) at (10,-1.2) {\normalsize\textbf{Denied}\\3 wrong PINs: 30 s lockout};
+\draw[ar] (c)--(a); \draw[ar] (p)--(a); \draw[ar] (a)--node[lb,above]{yes}(o); \draw[ar] (a)--node[lb,below]{no}(d);
+\end{tikzpicture}
+\par\vspace{0.7cm}The exit button always opens the door, and every event goes to a PC log.
 \end{frame}
 
 \begin{frame}{Every part has its own peripheral}
-\begin{columns}[T]
-\column{0.58\textwidth}\small
-\begin{tabular}{@{}ll@{}}\toprule
-MFRC522 card reader & SPI1\\ SSD1306 OLED & I2C1\\ 4$\times$4 keypad & GPIO scan, TIM3\\ SG90 servo & TIM1 PWM, PA8\\
-Buzzer & TIM2 PWM\\ Exit button, door switch & EXTI0, EXTI1\\ 5 V monitor & ADC1\\ PC logger & USART1, DMA1\\\bottomrule
+\centering\resizebox{!}{0.8\textheight}{\input{../figures/block}}
+\end{frame}
+
+\begin{frame}{The prototype runs the complete application}
+\centering
+\resizebox{0.99\textwidth}{!}{\begin{tikzpicture}
+\node[inner sep=0] (img) at (0,0) {\includegraphics[height=0.76\textheight]{prototype.jpg}};
+\begin{scope}[shift={(img.south west)},x={(img.south east)},y={(img.north west)},
+  c/.style={font=\scriptsize\bfseries,fill=white,fill opacity=0.9,text opacity=1,rounded corners=1pt,inner sep=2pt},l/.style={thick,yellow!90!black}]
+\foreach \x/\y/\lx/\ly/\t in {0.14/0.80/-0.14/0.86/Programmer,0.43/0.62/-0.14/0.72/3.3 V regulator,0.352/0.604/-0.14/0.60/Exit button,
+  0.54/0.42/-0.14/0.49/OLED,0.39/0.32/-0.14/0.38/Card reader,0.08/0.33/-0.14/0.27/PC link,0.16/0.25/-0.14/0.16/Door sensor,0.30/0.11/-0.14/0.05/Servo bolt,
+  0.65/0.61/1.12/0.88/STM32F103,0.617/0.455/1.12/0.77/470 \textmu F,0.705/0.43/1.12/0.66/Buzzer,0.90/0.45/1.12/0.50/Keypad,0.633/0.39/1.12/0.22/BC337 driver}
+  {\draw[l] (\lx,\ly)--(\x,\y); \fill[yellow!90!black] (\x,\y) circle (1.5pt); \node[c] at (\lx,\ly) {\t};}
+\end{scope}
+\end{tikzpicture}}
+\end{frame}
+
+\begin{frame}{The main differences from the proposal}
+\small\renewcommand{\arraystretch}{1.45}
+\begin{tabular}{@{}>{\raggedright}p{3.7cm}>{\raggedright}p{4.5cm}>{\raggedright\arraybackslash}p{4.8cm}@{}}\toprule
+\textbf{Planned} & \textbf{Built} & \textbf{Effect}\\\midrule
+Buzzer module & Passive buzzer, BC337, 1N4148 & No firmware change\\
+100 nF on inputs, 1 A fuse & Not fitted & Reed gives 3--5 edges in about 1 ms\\
+NXP MFRC522 & Module reports version \texttt{0x82} & Probably a clone; reads cards well\\
+STM32CubeProgrammer & \texttt{st-flash} 1.9.0 & Works with the clone ST-LINK\\
+Multimeter, logic analyzer & Not available & Current and latency not measured\\\bottomrule
 \end{tabular}
-\column{0.36\textwidth}\todo{photo of the build}
-\end{columns}
 \end{frame}
 
 \begin{frame}{Interrupts capture, the main loop decides}
-\begin{columns}[T]
-\column{0.52\textwidth}
-\begin{itemize}\setlength{\itemsep}{6pt}
-\item No RTOS, no dynamic memory, no printf
-\item Interrupts push into a 32-entry event queue
+\centering
+\resizebox{0.96\textwidth}{!}{\begin{tikzpicture}
+\node[bx=red!10,minimum width=3.4cm,minimum height=2.7cm,rounded corners=3pt] (i) at (0,0) {\small\textbf{Interrupts}\\[3pt]exit button, door\\keypad every 10 ms\\UART, DMA};
+\node[bx=yellow!20,minimum width=2.6cm,minimum height=1.5cm,rounded corners=3pt] (q) at (4.6,0) {\small\textbf{Event queue}\\32 entries};
+\node[bx=blue!10,minimum width=2.8cm,minimum height=1.5cm,rounded corners=3pt] (f) at (8.8,0) {\small\textbf{State machine}\\tested on the PC};
+\node[bx=green!12,minimum width=2.4cm,minimum height=2.7cm,rounded corners=3pt] (o) at (12.6,0) {\small\textbf{Outputs}\\[3pt]servo, OLED\\buzzer, LEDs\\UART log};
+\draw[ar] (i)--(q); \draw[ar] (q)--(f); \draw[ar] (f)--(o);
+\end{tikzpicture}}
+\par\vspace{0.6cm}
+\begin{itemize}\setlength{\itemsep}{5pt}
+\item C11 without RTOS, dynamic memory or \texttt{printf}
 \item Register level: timers, EXTI, ADC, watchdog, CRC, flash, DMA
-\item HAL only for the clock and bus transfers
+\item 26.2 of 48 KB flash and 7.8 of 16 KB RAM used
 \end{itemize}
-\column{0.42\textwidth}
-\small\begin{tabular}{@{}ll@{}}\toprule
-Layer & Tested on the PC\\\midrule
-\texttt{app/} & yes\\ \texttt{devices/} & logic only\\ \texttt{bsp/} & no\\\midrule
-Flash & 26.2 of 48 KB\\ RAM & 7.8 of 16 KB\\\bottomrule\end{tabular}
-\end{columns}
 \end{frame}
 
 \begin{frame}{One state machine holds every access rule}
 \centering\resizebox{!}{0.78\textheight}{\input{../figures/fsm}}
 \end{frame}
 
-\begin{frame}[fragile]{Flash is programmed at register level}
-\begin{verbatim}
-FLASH->KEYR = 0x45670123;  FLASH->KEYR = 0xCDEF89AB;  /* unlock */
-FLASH->CR |= FLASH_CR_PG;
-for each half-word:
-    dst[i] = value;                  /* one 16-bit write */
-    wait until SR.BSY = 0, check SR.PGERR and SR.WRPRTERR
-\end{verbatim}
-\begin{itemize}
-\item Also register level: TIM1--4, EXTI, ADC, watchdog, CRC unit, DMA
-\item A CI script rejects any HAL call for these modules
-\end{itemize}
+\begin{frame}{A power cut during a save leaves one valid user table}
+\centering\resizebox{0.9\textwidth}{!}{\input{../figures/flash_ab}}
+\par\medskip On the board, both users were still there after a power cut and after a watchdog reset.
 \end{frame}
 
-\begin{frame}{A power cut during a save cannot destroy the user table}
-\centering\resizebox{0.86\textwidth}{!}{\input{../figures/flash_ab}}
-\par\medskip\small Host test: power cut after every half-word of a save. \todo{T-9 on the board}
+\begin{frame}{Measured on the real board}
+\centering
+\begin{tikzpicture}
+\path[use as bounding box] (-2.1,-1.9) rectangle (11.7,3.2);
+\num{(0,2.2)}{787 / 787}{UART frames with a valid CRC-8}
+\num{(4.8,2.2)}{160 / 160}{keys correct, no doubles}
+\num{(9.6,2.2)}{0}{PIN-like fields in the log}
+\num{(0,-0.6)}{\mbox{2.9--3.9 ms}}{card read time in 2 reads, limit 200 ms}
+\num{(4.8,-0.6)}{30.000 s}{lockout after three wrong PINs}
+\num{(9.6,-0.6)}{1.06 s}{from a forced hang to the restart}
+\end{tikzpicture}
+\par\vspace{0.5cm}\small 17 logged runs on 17, 23 and 26 December
 \end{frame}
 
-\begin{frame}{Log frames leave by DMA while the loop keeps running}
-\centering\resizebox{0.92\textwidth}{!}{\input{../figures/dma_tx}}
-\par\medskip\small 48 bytes = 4.17 ms on the line. \todo{T-23 on the board}
+\begin{frame}{Relock after 5.000 s, door alarm after 15.000 s}
+\centering\resizebox{0.98\textwidth}{!}{\input{../figures/timeline}}
+\par\medskip\small Drawn from the board's own time stamps, log \texttt{20261226-021149}
 \end{frame}
 
-\begin{frame}{A 10 s timeout fired after 3 s}
-\centering\resizebox{0.92\textwidth}{!}{\input{../figures/tim4_race}}
-\par\medskip
-\begin{itemize}\setlength{\itemsep}{4pt}
-\item It fired at 11206 ms = 171 $\times$ 65.536 ms, a TIM4 overflow
-\item One step back makes \texttt{now - since} almost $2^{32}$: every timeout is over
-\item Review found this window in my interrupt code: possible on hardware, not observed there
-\end{itemize}
-\end{frame}
-
-\begin{frame}{Two causes, separated by measurement}
+\begin{frame}[fragile]{The exit button ends a lockout, the watchdog ends a hang}
 \begin{columns}[T]
-\column{0.47\textwidth}\textbf{Firmware}\par\smallskip Flag cleared and overflow counted in two steps.\par\smallskip Fixed: one masked step.
-\column{0.47\textwidth}\textbf{Simulator}\par\smallskip An interrupt ran inside 279 of 1.23 million masked sections. ARMv7-M forbids this.\par\smallskip Fixed: the reader repeats if the count changed.
+\column{0.47\textwidth}\textbf{Exit during lockout} (MCU time, ms)
+\scriptsize
+\begin{verbatim}
+158340 DENY,U01,BAD_PIN
+158340 LOCKOUT,U01,START
+161414 LOCKOUT,U01,END
+161414 EXIT,-,OK
+169441 DOOR,-,CLOSED
+174441 RELOCK,-,OK
+\end{verbatim}
+\column{0.47\textwidth}\textbf{Forced hang} (PC time, s)
+\scriptsize
+\begin{verbatim}
+54.350 $CMD,HANG
+54.354 $ACK,HANG
+55.413 BOOT,-,IWDG
+55.488 STORE,-,PAGE_B
+\end{verbatim}
 \end{columns}
-\vfill\centering\begin{tabular}{@{}lrr@{}}\toprule & Simulated time & Steps back\\\midrule Before & 4 s & 7\\ After & 20 s & 0\\\bottomrule\end{tabular}
+\vfill\small Log \texttt{20261226-022643}, shortened: checksums and reed bounce lines left out
 \end{frame}
 
-\begin{frame}{Tested on the PC, partly simulated, not yet measured}
-\begin{itemize}\setlength{\itemsep}{8pt}
-\item \textbf{Host:} 16 test programs, all pass in CI; one runs the whole application
-\item \textbf{Wokwi:} enrolment, grant and door alarm seen; lockout, denials and UART still to run
-\item \textbf{Bench:} \todo{results of T-1 to T-22}
-\end{itemize}
-\vfill\centering\includegraphics[height=0.28\textheight]{../figures/sim-oled-pin.png}\quad\includegraphics[height=0.28\textheight]{../figures/sim-oled-open.png}
-\par\scriptsize OLED in Wokwi
-\end{frame}
-
-\begin{frame}{Timing, reliability and power on the bench}
-\begin{tabular}{@{}llll@{}}\toprule
-Test & Limit & Estimate & Measured\\\midrule
-T-15 last key to unlock pulse & 100 ms & 81 ms & \todo{}\\
-T-12 exit button to unlock pulse & 60 ms & 51 ms & \todo{}\\
-T-19 hang to reset & 0.8--1.7 s & 1.0 s & \todo{}\\
-T-16 average current & 100 mA & 70 mA & \todo{}\\\bottomrule
-\end{tabular}
-\vfill\todo{analyzer capture; scorecard T-1 to T-22}
-\end{frame}
-
-\begin{frame}{What I learned}
-\begin{itemize}\setlength{\itemsep}{8pt}
-\item A simulator can be wrong: measure before blaming the code or the tool
-\item Code without register access can be tested on the PC in seconds
-\item Filter a button from its release, not from its press
-\item Next: stronger PIN hash, card sector authentication, real-time clock
-\end{itemize}
-\vfill\todo{lessons from the bench}
+\begin{frame}{What is proven, and what is still open}
+\centering
+\begin{tikzpicture}
+\foreach \n/\c [count=\i from 0] in {FR-1/mid,FR-2/mid,FR-3/mid,FR-4/mid,FR-5/ok,FR-6/mid,FR-7/mid,FR-8/mid,FR-9/ok,FR-10/ok,FR-11/mid,FR-12/ok,FR-13/mid,
+  NFR-1/no,NFR-2/no,NFR-3/no,NFR-4/no,NFR-5/fail,NFR-6/mid,NFR-7/mid,NFR-8/mid,NFR-9/ok}
+  {\pgfmathtruncatemacro{\r}{\i/8}\pgfmathtruncatemacro{\k}{mod(\i,8)}\node[tile=\c] at (1.7*\k,-\r) {\n};}
+\end{tikzpicture}
+\par\vspace{0.5cm}\raggedright\small
+\textcolor{ok}{\textbf{Pass}}: target measured and met\par\smallskip
+\textcolor{mid}{\textbf{Partial}}: works on the board, but part of the target was not measured (range, pulse width, 20 users, 100 cycles)\par\smallskip
+\textcolor{no}{\textbf{Not measured}}: unlock latency, exit latency, current, size and weight\par\smallskip
+\textcolor{fail}{\textbf{Fail}}: cost, 1711.95 TL against a limit of 1500 TL (578 TL of it for breadboards and wires)
 \end{frame}
 
 \begin{frame}{Demo}
-\begin{enumerate}\setlength{\itemsep}{4pt}
-\item Power on: bolt locked, BOOT frame
-\item Card and right PIN: bolt opens, latency on the analyzer
-\item Close the door: relock after 5 s
-\item Unknown card, wrong PIN: denied
-\item Three wrong PINs: lockout, exit button still opens
-\item Admin: add a card, delete it
-\item Power cut: users kept, bolt locked
-\item Supply current
+\begin{enumerate}\setlength{\itemsep}{9pt}
+\item Power on: bolt locked, \texttt{BOOT} in the PC log
+\item Card and right PIN: bolt opens, relocks 5 s after the door closes
+\item Unknown card, then three wrong PINs: lockout
+\item Exit button during the lockout: door opens
+\item Door held open: alarm after 15 s, stops when the door closes
+\item Power cut: users are still known
 \end{enumerate}
+\end{frame}
+
+\begin{frame}{What I learned, and what comes next}
+\begin{columns}[T]
+\column{0.5\textwidth}\textbf{Lessons}
+\begin{itemize}\setlength{\itemsep}{8pt}
+\item Reserve instruments before the parts arrive
+\item A simulator can be wrong: measure before blaming the code or the tool
+\item A missing 100 nF is visible in the log
+\end{itemize}
+\column{0.44\textwidth}\textbf{Next version}
+\begin{itemize}\setlength{\itemsep}{8pt}
+\item Measure latency and current
+\item Soldered board with fuse and capacitors
+\item 30 ms debounce for the door sensor
+\item Card authentication and a stronger PIN hash
+\end{itemize}
+\end{columns}
+\vfill\centering\small\url{https://github.com/Decuayer/eee461-dualkey}
+\end{frame}
+
+\appendix
+\begin{frame}{Backup: a 10 s timeout fired after 3 s in the simulator}
+\centering\resizebox{0.86\textwidth}{!}{\input{../figures/tim4_race}}
+\par\medskip\small
+\begin{itemize}
+\item Review found this race in my TIM4 code. It is fixed and was never seen on hardware
+\item The false timeout itself came from the simulator: an interrupt ran in 279 of 1.23 million masked sections
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Backup: log frames leave by DMA}
+\centering\resizebox{0.92\textwidth}{!}{\input{../figures/dma_tx}}
+\end{frame}
+
+\begin{frame}{Backup: the 5 V rail dips when the servo starts}
+\centering
+\begin{tabular}{@{}lrl@{}}\toprule
+Situation & ADC reading & Log\\\midrule
+Normal & 5.15--5.17 V & \texttt{20261217-030447}\\
+0.15 s after the exit button & 4.88 V & \texttt{20261217-035820}\\
+AMS1117 output & 3.33 V & \texttt{20261217-042926}\\
+Power removed (\texttt{VLOW}) & 3.53 V & \texttt{20261226-022643}\\\bottomrule
+\end{tabular}
+\par\bigskip\small One sample per second, so the real minimum can be lower. The board did not reset.\par The ADC was not calibrated with a multimeter.
+\end{frame}
+
+\begin{frame}{Backup: schematic}
+\centering\includegraphics[height=0.83\textheight]{schematic.pdf}
 \end{frame}
 \end{document}

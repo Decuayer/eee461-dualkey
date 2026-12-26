@@ -25,7 +25,7 @@ Claude never marks a hardware or simulation test as passed. What already exists 
 | T-15 | NFR-1, O3 | S, H | '#' → PA8 < 100 ms; bolt open < 300 ms | | | |
 | T-16 | NFR-3, O4 | H | average < 100 mA; peak < 700 mA | | | |
 | T-17 | NFR-4 | H | ≤ 200×150×60 mm; < 500 g | | | |
-| T-18 | NFR-5 | – | < 1500 TL | | | |
+| T-18 | NFR-5 | – | < 1500 TL | 1711.95 TL (sum of two orders, no spare MCU board) | Fail | `docs/evidence/cost.md` |
 | T-19 | NFR-6 | H | 100 cycles 0 failures; hang → reset 0.8–1.7 s, cause IWDG logged | | | |
 | T-20 | NFR-7 | S, H | LOCKED pulse within 1 s after power-on | | | |
 | T-21 | NFR-8 | S, H | no PIN digit in any frame or screen | | | |
