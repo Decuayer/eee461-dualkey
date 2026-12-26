@@ -1,0 +1,32 @@
+{
+  "source": "COM3@115200 8N1",
+  "note": "",
+  "test": null,
+  "run_dir": "logs\\20261217-024703",
+  "started": "2026-12-17T02:47:03",
+  "duration_s": 153.266,
+  "rx_lines": 215,
+  "tx_lines": 0,
+  "frames": 62,
+  "crc_ok": 62,
+  "crc_bad": 0,
+  "crc_ok_ratio": "62/62",
+  "evt_valid": 62,
+  "types": {
+    "TEXT": 153,
+    "EVT": 62
+  },
+  "evt_codes": {
+    "EXIT": 8,
+    "RELOCK": 6,
+    "DOOR": 48
+  },
+  "evt_results": {
+    "OK": 14,
+    "CLOSED": 24,
+    "OPEN": 24
+  },
+  "malformed": [],
+  "mcu_resets": [],
+  "pin_like_fields": []
+}

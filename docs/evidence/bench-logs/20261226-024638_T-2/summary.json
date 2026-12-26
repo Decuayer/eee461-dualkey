@@ -1,0 +1,42 @@
+{
+  "source": "COM3@115200 8N1",
+  "note": "16 keys x 10",
+  "test": "T-2",
+  "run_dir": "logs\\20261226-024638_T-2",
+  "started": "2026-12-26T02:46:38",
+  "duration_s": 603.162,
+  "rx_lines": 160,
+  "tx_lines": 0,
+  "frames": 160,
+  "crc_ok": 160,
+  "crc_bad": 0,
+  "crc_ok_ratio": "160/160",
+  "evt_valid": 160,
+  "types": {
+    "EVT": 160
+  },
+  "evt_codes": {
+    "KEY": 160
+  },
+  "evt_results": {
+    "K1": 10,
+    "K2": 10,
+    "K3": 10,
+    "KA": 10,
+    "K4": 10,
+    "K5": 10,
+    "K6": 10,
+    "KB": 10,
+    "K7": 10,
+    "K8": 10,
+    "K9": 10,
+    "KC": 10,
+    "KSTAR": 10,
+    "K0": 10,
+    "KHASH": 10,
+    "KD": 10
+  },
+  "malformed": [],
+  "mcu_resets": [],
+  "pin_like_fields": []
+}

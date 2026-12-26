@@ -1,0 +1,28 @@
+% DualKey - access state machine (firmware/app/access_fsm.c). Origin: own.
+\begin{tikzpicture}
+\node[st=blue!10]   (idle) at (0,0)      {IDLE\\bolt locked};
+\node[st=blue!10]   (pin)  at (5.2,0)    {PIN\_ENTRY};
+\node[st=green!15]  (open) at (10.6,0)   {UNLOCKED\\bolt open};
+\node[st=red!15]    (alarm)at (10.6,-3.2){DOOR\_ALARM\\bolt open, 4 kHz};
+\node[st=orange!15] (den)  at (0,-3.2)   {DENIED\\2 s};
+\node[st=red!15]    (lock) at (5.2,-3.2) {LOCKOUT\\30 s};
+\node[st=yellow!20] (first)at (0,3.0)    {FIRST\_PIN1/2\\first master};
+\node[st=yellow!20] (adm)  at (5.2,3.0)  {ADMIN\\add / delete};
+\draw[ar] (idle.10) -- node[lb,above]{known card} (pin.170);
+\draw[ar] (pin.190) -- node[lb,below]{$*$ or 10 s} (idle.350);
+\draw[ar] (pin)  -- node[lb,above]{right PIN} (open);
+\draw[ar] (pin)  -- node[lb,right]{right PIN,\\master card} (adm);
+\draw[ar] (pin)  -- node[lb,right]{3rd wrong\\PIN} (lock);
+\draw[ar] (pin.235) -- node[lb,below,sloped]{wrong PIN} (den.20);
+\draw[ar] (idle.260) -- node[lb,left]{unknown\\card} (den.100);
+\draw[ar] (den.60) -- (idle.300);
+\draw[ar] (lock.south) -- ++(0,-0.5) -| node[lb,above,pos=0.22]{30 s} ($(den.west)+(-1.5,0)$) |- (idle.190);
+\draw[ar] (idle.120) -- node[lb,left]{card, user\\table empty} (first.240);
+\draw[ar] (first.300) -- node[lb,right]{done,\\$*$, 10 s} (idle.60);
+\draw[ar] (adm.235) -- node[lb,below,sloped,pos=0.42]{done, $*$, 30 s} (idle.25);
+\draw[ar] (open) -- node[lb,right]{door open\\$>$ 15 s} (alarm);
+\draw[ar] (open.north) -- ++(0,3.6) -| node[lb,below,pos=0.25]{5 s after door closed: relock} ($(idle.west)+(-0.7,0)$) -- (idle.west);
+\draw[ar] (alarm.south) -- ++(0,-1.0) -| node[lb,below,pos=0.25]{door closed: relock at once} ($(idle.west)+(-2.6,-0.12)$) -- (idle.185);
+\node[lb, draw, dashed, rounded corners, fill=green!6, inner sep=4pt] (ex) at (13.9,0) {exit button,\\\textbf{every} state};
+\draw[ar,dashed] (ex) -- (open);
+\end{tikzpicture}

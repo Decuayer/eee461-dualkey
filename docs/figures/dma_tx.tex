@@ -1,0 +1,14 @@
+% DualKey - USART1 TX by DMA1 Channel 4 (firmware/bsp/usart1_io.c). Origin: own.
+\begin{tikzpicture}
+\node[bx=blue!10, minimum width=2.5cm, minimum height=1.1cm] (main) at (0,0) {main loop\\\texttt{log\_evt()}};
+\node[bx=yellow!20, minimum width=2.9cm, minimum height=1.1cm] (q) at (4.4,0) {TX queue\\16 frames $\times$ 128 B};
+\node[bx=green!15, minimum width=2.5cm, minimum height=1.1cm] (dma) at (8.6,0) {DMA1 Ch4\\CMAR, CNDTR};
+\node[bx=orange!15, minimum width=2.3cm, minimum height=1.1cm] (u) at (12.4,0) {USART1 DR\\PA9};
+\node[bx=red!10, minimum width=3.1cm, minimum height=0.9cm] (isr) at (8.6,-2.0) {TC interrupt, prio 5\\pop, start next frame};
+\draw[ar] (main) -- node[lb,above]{copy} (q);
+\draw[ar] (q) -- node[lb,above]{oldest\\frame} (dma);
+\draw[ar] (dma) -- node[lb,above]{1 byte\\per TXE} (u);
+\draw[ar] (dma) -- node[lb,right]{frame done} (isr);
+\draw[ar] (isr.west) -| (q.south);
+\node[lb, below=0.55cm of main] {queue full: frame dropped\\and counted (\texttt{TXOVF})};
+\end{tikzpicture}

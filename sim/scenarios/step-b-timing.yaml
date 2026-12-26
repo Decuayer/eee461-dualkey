@@ -1,0 +1,88 @@
+# DualKey Step B timing + I/O checks (B4-B11, B13), sim-demo build (DUALKEY_TESTPIN=T3):
+#   cd sim && wokwi-cli . --scenario scenarios/step-b-timing.yaml --timeout 30000 \
+#              --serial-log-file out/timing.log --vcd-file out/timing.vcd
+#   python3 tools/check_step_b_vcd.py out/timing.vcd out/timing.log
+# Logic analyzer: D0 PA8 servo, D1 PA2 buzzer, D2 PB3 test pin, D3 PA0 exit, D4 PA1 door.
+# The VCD gives the pulse widths/periods/latencies; this file checks levels and frames.
+name: Step B - timing and I/O
+version: 1
+steps:
+  - wait-serial: 'CRC unit OK'
+  - delay: 500ms
+  # locked at boot: red on, green off (B6 levels; widths from the VCD)
+  - expect-pin: { part-id: bluepill, name: B4, value: 1 }
+  - expect-pin: { part-id: bluepill, name: B5, value: 0 }
+  # B4 heartbeat: PC13 must differ 500 ms apart (phase is deterministic in the sim:
+  # low at ~690 ms after start)
+  - expect-pin: { part-id: bluepill, name: C13, value: 0 }
+  - delay: 500ms
+  - expect-pin: { part-id: bluepill, name: C13, value: 1 }
+  - delay: 500ms
+  - expect-pin: { part-id: bluepill, name: C13, value: 0 }
+  # B7: exit -> unlock, green on, red off, grant beep
+  - set-control: { part-id: btn_exit, name: pressed, value: 1 }
+  - wait-serial: ',EXIT,-,OK*'
+  - delay: 100ms
+  - set-control: { part-id: btn_exit, name: pressed, value: 0 }
+  - expect-pin: { part-id: bluepill, name: B5, value: 1 }
+  - expect-pin: { part-id: bluepill, name: B4, value: 0 }
+  # B8: relock after 5 s
+  - wait-serial: ',RELOCK,-,OK*'
+  - delay: 50ms
+  - expect-pin: { part-id: bluepill, name: B4, value: 1 }
+  - expect-pin: { part-id: bluepill, name: B5, value: 0 }
+  # B10: door closed / open / closed (switch left = PA1 to GND = closed)
+  - set-control: { part-id: sw_door, name: value, value: 0 }
+  - wait-serial: ',DOOR,-,CLOSED*'
+  - set-control: { part-id: sw_door, name: value, value: 1 }
+  - wait-serial: ',DOOR,-,OPEN*'
+  - set-control: { part-id: sw_door, name: value, value: 0 }
+  - wait-serial: ',DOOR,-,CLOSED*'
+  # B13: supply 4.50 V then 5.00 V (pot 0..1 -> PB1 0..3.3 V, divider /2)
+  - set-control: { part-id: pot_5v, name: position, value: 0.6818 }
+  - delay: 1100ms
+  - wait-serial: '5V 4.'
+  - set-control: { part-id: pot_5v, name: position, value: 0.7576 }
+  - delay: 1100ms
+  - wait-serial: '5V 5.0'
+  # B9: 10 presses, 100 ms down / 100 ms up (bounce simulated by Wokwi); count in the log
+  - set-control: { part-id: btn_exit, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: btn_exit, name: pressed, value: 0 }
+  - delay: 100ms
+  - set-control: { part-id: btn_exit, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: btn_exit, name: pressed, value: 0 }
+  - delay: 100ms
+  - set-control: { part-id: btn_exit, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: btn_exit, name: pressed, value: 0 }
+  - delay: 100ms
+  - set-control: { part-id: btn_exit, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: btn_exit, name: pressed, value: 0 }
+  - delay: 100ms
+  - set-control: { part-id: btn_exit, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: btn_exit, name: pressed, value: 0 }
+  - delay: 100ms
+  - set-control: { part-id: btn_exit, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: btn_exit, name: pressed, value: 0 }
+  - delay: 100ms
+  - set-control: { part-id: btn_exit, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: btn_exit, name: pressed, value: 0 }
+  - delay: 100ms
+  - set-control: { part-id: btn_exit, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: btn_exit, name: pressed, value: 0 }
+  - delay: 100ms
+  - set-control: { part-id: btn_exit, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: btn_exit, name: pressed, value: 0 }
+  - delay: 100ms
+  - set-control: { part-id: btn_exit, name: pressed, value: 1 }
+  - delay: 100ms
+  - set-control: { part-id: btn_exit, name: pressed, value: 0 }
+  - delay: 500ms

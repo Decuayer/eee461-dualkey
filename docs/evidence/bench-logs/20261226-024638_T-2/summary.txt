@@ -1,0 +1,14 @@
+DualKey UART log summary
+test        : T-2
+note        : 16 keys x 10
+source      : COM3@115200 8N1
+started     : 2026-12-26T02:46:38   duration 603.162 s
+lines rx/tx : 160 / 0
+frames      : 160   CRC ok 160, CRC bad 0
+valid EVT   : 160
+types       : {'EVT': 160}
+EVT codes   : {'KEY': 160}
+EVT results : {'K1': 10, 'K2': 10, 'K3': 10, 'KA': 10, 'K4': 10, 'K5': 10, 'K6': 10, 'KB': 10, 'K7': 10, 'K8': 10, 'K9': 10, 'KC': 10, 'KSTAR': 10, 'K0': 10, 'KHASH': 10, 'KD': 10}
+MCU resets  : 0
+PIN-like fields (NFR-8/T-21, want 0): 0
+bad / malformed lines: 0

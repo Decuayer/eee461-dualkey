@@ -80,10 +80,15 @@ uint8_t crc8(const char *s, size_t n) {
 
 - **A1** CRC hex digits are accepted in upper or lower case; the logger sends upper case.
 - **A2** Lines not starting with `$` (boot banner, debug printf) are kept as `TEXT`, not errors.
-- **A3** Event codes and results are not fixed yet. The logger accepts any text, and
-  `fake_dualkey.py` uses guesses: `GRANT/DENY/LOCKOUT/EXIT/DOOR/ALARM/VLOW` with
-  results like `OK/BAD_PIN/UNKNOWN_CARD/TIMEOUT`. Unknown-card IDs are shown as `UID:9A3F`.
+- **A3** Event codes and results are defined by the firmware in
+  `firmware/app/protocol_codes.h` and documented in `docs/protocol.md`
+  (`BOOT, GRANT, DENY, LOCKOUT, EXIT, DOOR, RELOCK, ALARM, VLOW, VOK, ADMIN, ENROL,
+  DELETE, STORE, TXOVF`); `fake_dualkey.py` uses the same set. The logger itself
+  still accepts any text, so it does not need changing when a code is added.
 - **A4** `$EVT` has exactly 4 fields (`t_ms,code,id,result`); anything else is flagged.
 - **A5** The proposal's example `$EVT,123456,GRANT,U03,OK*5A` is illustrative: the
   real CRC of that body is `05`.
 - **A6** The PIN-leak check flags any field (other than `t_ms`) that is exactly 4 digits.
+- **A7** The PIN in `CMD,ADD,<uid>,<pin>` (typed with `-i` or `-s`) is replaced by `****`
+  in `raw.log`, `frames.csv` and on the console, in both directions (NFR-8). The CRC
+  columns still describe the real frame on the wire.

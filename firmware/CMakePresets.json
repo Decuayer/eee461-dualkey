@@ -1,0 +1,100 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 22,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "toolchainFile": "${sourceDir}/cmake/arm-none-eabi.cmake",
+      "binaryDir": "${sourceDir}/build/${presetName}"
+    },
+    {
+      "name": "hw-debug",
+      "inherits": "base",
+      "displayName": "Hardware, debug (-Og, DUALKEY_DEBUG)",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "DUALKEY_SIM": "OFF"
+      }
+    },
+    {
+      "name": "hw-release",
+      "inherits": "base",
+      "displayName": "Hardware, release (-Os)",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "DUALKEY_SIM": "OFF"
+      }
+    },
+    {
+      "name": "sim",
+      "inherits": "base",
+      "displayName": "Wokwi simulation (SIM_BUILD, debug)",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "DUALKEY_SIM": "ON"
+      }
+    },
+    {
+      "name": "hw-demo",
+      "inherits": "base",
+      "displayName": "Hardware, Step B BSP demo loop",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "DUALKEY_SIM": "OFF",
+        "DUALKEY_DEMO_BSP": "ON"
+      }
+    },
+    {
+      "name": "sim-demo",
+      "inherits": "base",
+      "displayName": "Wokwi, Step B BSP demo loop",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "DUALKEY_SIM": "ON",
+        "DUALKEY_DEMO_BSP": "ON"
+      }
+    },
+    {
+      "name": "hw-keylog",
+      "inherits": "base",
+      "displayName": "T-2 keypad test ONLY: sends key values over UART",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "DUALKEY_SIM": "OFF",
+        "DUALKEY_KEYLOG": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "hw-debug",
+      "configurePreset": "hw-debug"
+    },
+    {
+      "name": "hw-release",
+      "configurePreset": "hw-release"
+    },
+    {
+      "name": "sim",
+      "configurePreset": "sim"
+    },
+    {
+      "name": "hw-demo",
+      "configurePreset": "hw-demo"
+    },
+    {
+      "name": "sim-demo",
+      "configurePreset": "sim-demo"
+    },
+    {
+      "name": "hw-keylog",
+      "configurePreset": "hw-keylog"
+    }
+  ]
+}

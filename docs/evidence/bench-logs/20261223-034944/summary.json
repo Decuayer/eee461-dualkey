@@ -1,0 +1,49 @@
+{
+  "source": "COM3@115200 8N1",
+  "note": "",
+  "test": null,
+  "run_dir": "logs\\20261223-034944",
+  "started": "2026-12-23T03:49:44",
+  "duration_s": 487.084,
+  "rx_lines": 73,
+  "tx_lines": 0,
+  "frames": 71,
+  "crc_ok": 71,
+  "crc_bad": 0,
+  "crc_ok_ratio": "71/71",
+  "evt_valid": 71,
+  "types": {
+    "TEXT": 2,
+    "EVT": 71
+  },
+  "evt_codes": {
+    "BOOT": 2,
+    "STORE": 2,
+    "ENROL": 2,
+    "ADMIN": 8,
+    "DENY": 11,
+    "DOOR": 43,
+    "GRANT": 1,
+    "RELOCK": 1,
+    "DELETE": 1
+  },
+  "evt_results": {
+    "POR": 2,
+    "EMPTY": 1,
+    "OK": 5,
+    "ENTER": 4,
+    "TIMEOUT": 3,
+    "CLOSED": 22,
+    "OPEN": 21,
+    "UNKNOWN_CARD": 4,
+    "EXIT": 3,
+    "BAD_PIN": 4,
+    "PAGE_A": 1,
+    "CANCEL": 1
+  },
+  "malformed": [],
+  "mcu_resets": [
+    "463339 ms: t_ms went back 445960 -> 0 (MCU reset?)"
+  ],
+  "pin_like_fields": []
+}

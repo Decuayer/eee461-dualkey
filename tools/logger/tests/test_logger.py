@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from dualkey_protocol import build_frame, crc8, parse_line  # noqa: E402
+from dualkey_protocol import PIN_MASK, build_frame, crc8, mask_secrets, parse_line  # noqa: E402
 import dualkey_logger  # noqa: E402
 
 
@@ -87,3 +87,27 @@ def test_replay_stats(tmp_path):
     dualkey_logger.main(["--replay", str(raw), "-o", str(out2), "-q"])
     s2 = json.loads((next(out2.iterdir()) / "summary.json").read_text())
     assert s2["evt_valid"] == 4 and s2["rx_lines"] == 6
+
+
+def test_mask_secrets_unit():
+    fr = mask_secrets(parse_line(build_frame("CMD,ADD,04A1B2C3,1234")))
+    assert "1234" not in fr.raw and fr.fields == ["ADD", "04A1B2C3", PIN_MASK]
+    assert fr.crc_ok  # CRC still describes the frame that was on the wire
+    bad = mask_secrets(parse_line("$CMD,ADD,04A1B2C3,9876"))  # no CRC: still masked
+    assert "9876" not in bad.raw and bad.kind == "BAD"
+    other = parse_line(build_frame("EVT,1234,GRANT,U03,OK"))
+    assert mask_secrets(other) is other  # t_ms may be 4 digits; untouched
+
+
+def test_add_pin_never_logged(tmp_path):
+    """T-21 / NFR-8: an operator-typed PIN must not reach raw.log or frames.csv."""
+    pin = "7351"
+    rc = dualkey_logger.main(["-p", "loop://", "-t", "T-10", "-o", str(tmp_path),
+                              "--send", f"CMD,ADD,04A1B2C3,{pin}", "-d", "0.5", "-q"])
+    run = next(tmp_path.iterdir())
+    for name in ("raw.log", "frames.csv", "summary.txt", "summary.json"):
+        assert pin not in (run / name).read_text(), name
+    assert "CMD,ADD,04A1B2C3,****" in (run / "raw.log").read_text()
+    s = json.loads((run / "summary.json").read_text())
+    assert s["crc_ok"] == 1 and s["crc_bad"] == 0 and rc == 0  # echoed rx frame still valid
+    assert s["pin_like_fields"] == []

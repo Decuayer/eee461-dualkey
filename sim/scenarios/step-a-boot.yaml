@@ -1,0 +1,7 @@
+# DualKey Step A smoke test (wokwi-cli, needs WOKWI_CLI_TOKEN):
+#   wokwi-cli sim --scenario scenarios/step-a-boot.yaml --timeout 5000
+name: Step A - banner and BOOT frame
+version: 1
+steps:
+  - wait-serial: 'DualKey fw'
+  - wait-serial: '$EVT,'

@@ -1,0 +1,299 @@
+% DualKey - final project report (EEE 461 Final Project Report Template). Origin: own.
+% Build: cd docs/report && latexmk -pdf -jobname=EEE461_Report_Cucu DualKey_Report.tex
+% Every bench number comes from docs/evidence/bench-logs/ (see docs/STATUS.md, section 3g).
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype,textcomp}
+\usepackage[a4paper,margin=1.9cm,headheight=14pt]{geometry}
+\usepackage{amsmath,booktabs,tabularx,xltabular,array,graphicx,caption,enumitem,fancyhdr,titlesec}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\input{../figures/style}
+\usepackage[hidelinks,pdftitle={DualKey - EEE 461 Final Project Report},pdfauthor={Demir Cücü}]{hyperref}
+
+% ---- values only the author can give --------------------------------------------------
+\newcommand{\CostFinal}{1711.95}
+\newcommand{\CostComment}{Sum of the item prices in two orders (\code{docs/evidence/cost.md}); shipping is not shown there. Breadboards and jumper wires cost 578.09~TL instead of the planned 150~TL. The planned spare MCU board was not bought.}
+\newcommand{\CostMeasured}{1711.95~TL, 211.95~TL over the limit, without the planned spare MCU board}
+\newcommand{\CostVerdict}{\fail}
+\newcommand{\VideoEntry}{\href{https://drive.google.com/file/d/10YlEML4Hqw6KPZCRVLDyT4yeMbN-eMB5/view?usp=sharing}{\texttt{drive.google.com/file/d/10YlEML4Hqw6KPZCRVLDyT4yeMbN-eMB5/view}}}
+% ---------------------------------------------------------------------------------------
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\setlist{nosep,leftmargin=*}
+\setlength{\parindent}{0pt}\setlength{\parskip}{3pt}
+\setlength{\textfloatsep}{8pt}\setlength{\floatsep}{8pt}\setlength{\intextsep}{8pt}
+\titlespacing*{\section}{0pt}{9pt}{3pt}\titlespacing*{\subsection}{0pt}{6pt}{2pt}
+\titleformat*{\section}{\large\bfseries}\titleformat*{\subsection}{\normalsize\bfseries}
+\pagestyle{fancy}\fancyhf{}
+\lhead{\small EEE 461 Embedded System Design -- Final Project Report}\rhead{\small EEE461-FR-Cucu}\cfoot{\small\thepage}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\pass}{\textcolor{green!40!black}{\textbf{Pass}}}
+\newcommand{\partialv}{\textcolor{orange!75!black}{\textbf{Partial}}}
+\newcommand{\nv}{\textcolor{black!60}{\textbf{Not \mbox{verified}}}}
+\newcommand{\fail}{\textcolor{red!70!black}{\textbf{Fail}}}
+\emergencystretch=1.5em
+\renewcommand{\arraystretch}{1.12}
+
+\begin{document}
+\begin{center}
+{\large\bfseries DualKey: A Two-Factor RFID and PIN Door Access Controller on STM32F103}\\[3pt]
+EEE 461 Embedded System Design --- Final Project Report
+\end{center}
+
+{\small
+\begin{tabularx}{\textwidth}{@{}P{3.6cm}L@{}}
+\toprule
+\multicolumn{2}{@{}l}{\textbf{Document control}}\\\midrule
+Document ID & EEE461-FR-Cucu\\
+Document type & Final Project Report (follow-up to the Project Proposal)\\
+Related proposal & EEE461-PP-Cücü (submitted 22.11.2026)~\cite{prop}, cited below as ``Prop.''\\
+Presentation and demo & 30.12.2026, during class and lab hours\\
+Submission due & 03.01.2027 (IEULearn)\\
+\bottomrule
+\end{tabularx}}
+
+\section{Project information}
+{\small
+\begin{tabularx}{\textwidth}{@{}P{3.6cm}L@{}}
+\toprule
+\textbf{Field} & \textbf{Entry}\\\midrule
+Project title & DualKey: A Two-Factor RFID and PIN Door Access Controller on STM32F103\\
+Microcontroller / board & STM32F103C8T6 (Arm Cortex-M3, 72 MHz) on a Blue Pill board~\cite{ds}\\
+Repository link & \url{https://github.com/Decuayer/eee461-dualkey}\\
+Demo video & \VideoEntry\\
+\bottomrule
+\end{tabularx}
+
+\medskip
+\begin{tabularx}{\textwidth}{@{}llP{2.4cm}Ll@{}}
+\toprule
+\textbf{\#} & \textbf{Name} & \textbf{Student ID} & \textbf{Main responsibility} & \textbf{Contribution (\%)}\\\midrule
+1 & Demir Cücü & 20220602018 & All work packages (individual project) & 100\\
+\bottomrule
+\end{tabularx}}
+
+\section{Summary}
+DualKey opens a door only for a registered MIFARE card and its 4-digit PIN. I built it on breadboards around an STM32F103C8T6
+with a card reader, keypad, OLED, servo bolt, door sensor, exit button and a PC log. The full application runs on the real board. In
+17 logged runs all 787 UART frames had a valid CRC-8 and none contained a PIN. The keypad test gave 160 of 160 correct keys. A card is
+read in 2.91--3.85~ms, the bolt relocks 5.000~s after the door closes, the door alarm starts after 15.000~s, the lockout lasts 30.000~s,
+and the watchdog restarts a hung board in 1.06~s. The access functions therefore work as proposed. Objectives O3 (latency) and O4
+(supply current) need instruments that I did not have, so they are not verified on hardware. The parts cost 1711.95~TL, above the 1500~TL limit.
+
+\section{Changes since the proposal}
+No feature was dropped. Table~\ref{tab:chg} lists what differs from the proposal.
+
+{\footnotesize
+\begin{xltabular}{\textwidth}{@{}P{3.0cm}P{6.6cm}L@{}}
+\caption{Changes since the proposal.}\label{tab:chg}\\\toprule
+\textbf{Proposal item (section)} & \textbf{Change made} & \textbf{Reason and effect}\\\midrule\endfirsthead
+\toprule\textbf{Proposal item (section)} & \textbf{Change made} & \textbf{Reason and effect}\\\midrule\endhead
+\bottomrule\endlastfoot
+Buzzer module (6.2, 8) & Bare passive buzzer, BC337 NPN transistor, 1~k$\Omega$ base resistor, 1N4148 flyback diode & Module out of stock. The transistor carries the coil current instead of pin PA2, and the diode clamps its switch-off voltage. No firmware change\\
+100~nF on PB1, PA0, PA1 (6.4) & Not fitted & Not in the parts order. The door reed gives 3--5 edges within about 1~ms on closing. The final state is always right and no log frame was lost\\
+1~A PTC fuse (6.3, 6.4, 13) & Not fitted & Not in the parts order. The USB adapter is the only overcurrent protection, which is acceptable only for an attended prototype\\
+Perfboard (6.4) & All bench tests ran on breadboards & The tested breadboard circuit was kept; a soldered board is left for the next version\\
+MFRC522 reader (6.2) & The module reports version \code{0x82} & NXP parts report \code{0x91} or \code{0x92}~\cite{rc}, so this is probably a compatible clone. 4-byte cards read without errors\\
+CubeIDE, ST tools (5.1) & CMake with the Arm GNU toolchain; \code{st-flash}~1.9.0~\cite{stlink} & One build for PC, CI and board. The STM32CubeProgrammer installer froze and the tool did not connect to the clone ST-LINK\\
+Door model (6.5) & Not built. All parts are on two breadboards; the magnet of the door sensor is moved by hand & Every electrical function can be shown without it, but NFR-4 is not met\\
+Test equipment (8, 9) & No multimeter, logic analyzer or bench supply & Not available. Voltages come from the on-board ADC, times from the 1~MHz MCU clock in the UART log. Section~\ref{sec:tests} lists what this leaves open\\
+Relock after an alarm (4.1, 7.1) & The bolt locks at once when the door closes after an alarm & The door has already stood open for more than 15~s, so another 5~s gives no benefit\\
+Exit button filter (6.2.1) & The 30~ms are counted from the release, not from the press & Release bounce came through as a second press in simulation\\
+Keypad scan (7.4) & All four rows in every 10~ms tick & One row per tick would need 40~ms per scan and break the 20~ms debounce\\
+OLED by DMA (7.3) & Blocking transfer of changed pages only & A full frame needs at most the planned 24~ms, so DMA was not needed\\
+UART protocol (7.5) & Event codes defined; frames up to 128~bytes; example CRC is \code{05}, not \code{5A} & The proposal left the codes open; the \code{LIST} reply for 20 users is longer than 48~bytes; the example was wrong\\
+Test plan (9) & Added test T-23 (DMA transmit) and a separate \code{hw-keylog} build for T-2 & Normal firmware never sends key values (NFR-8), so T-2 needs its own image\\
+\end{xltabular}}
+
+\section{Final system design}
+\subsection{Block diagram}
+\begin{figure}[ht]\centering\resizebox{0.93\textwidth}{!}{\input{../figures/block}}
+\caption{System as built. Each link shows its interface and MCU pins.}\label{fig:block}\end{figure}
+
+\subsection{Hardware}
+All pins are those of Prop.~6.2; Table~\ref{tab:hw} gives the parts as built, Fig.~\ref{fig:photo} the prototype and the appendix the schematic.
+The board was built in twelve steps, each tested before the next part was connected. The 3.3~V rail was measured with the ADC divider before the
+reader and the display were attached to it. No part was damaged.
+
+\begin{table}[ht]\centering\footnotesize
+\caption{Main components as built.}\label{tab:hw}
+\begin{tabularx}{\textwidth}{@{}P{2.9cm}P{4.5cm}LP{4.3cm}@{}}
+\toprule
+\textbf{Component} & \textbf{Part number} & \textbf{Interface to MCU} & \textbf{MCU pins}\\\midrule
+RFID reader & MFRC522 module (version \code{0x82}) & SPI1, 4.5~Mbit/s & PA4 NSS, PA5--PA7, PB0 RST\\
+Display & SSD1306~\cite{oled}, 0.96'', 128$\times$64 & I2C1, 400~kHz, 0x3C & PB6 SCL, PB7 SDA\\
+Keypad & 4$\times$4 membrane & GPIO matrix & PB12--15 rows, PB8--11 columns\\
+Lock actuator & SG90 servo, 470~\textmu F & TIM1\_CH1 PWM, 50~Hz & PA8, 4.7~k$\Omega$ to 5~V\\
+Buzzer & Passive, BC337, 1N4148 & TIM2\_CH3 PWM & PA2 through 1~k$\Omega$\\
+LEDs & Red, green 5~mm, 330~$\Omega$ & GPIO & PB4, PB5\\
+Exit button / door sensor & 6$\times$6~mm switch / MC-38 reed & EXTI0 / EXTI1, pull-ups & PA0 / PA1\\
+5~V monitor & 10~k$\Omega$ + 10~k$\Omega$ divider & ADC1\_IN9 & PB1\\
+PC link / programmer & CP2102 / ST-LINK V2 clone & USART1 / SWD & PA9, PA10 / PA13, PA14\\
+3.3~V regulator & AMS1117-3.3 module & Supply of reader and OLED & --\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[ht]\centering
+\includegraphics[width=0.60\textwidth]{../figures/prototype.jpg}
+\caption{Prototype running the application: OLED \code{DUALKEY / READY / 5V 5.16V}, red LED on (bolt locked). Left: programmer, PC link and door sensor. Bottom: servo bolt. Right: keypad and cards.}\label{fig:photo}\end{figure}
+
+\subsection{Firmware}
+The firmware is a C11 super-loop with interrupts, an event queue and a state machine (Fig.~\ref{fig:fsm}), without RTOS, dynamic memory or \code{printf}. Interrupts
+(EXTI0/1, TIM3 tick, USART1, DMA1, TIM4) only capture data and push events into a 32-entry queue. The main loop runs the state
+machine, polls the reader every 100~ms, updates the OLED, feeds the watchdog and sleeps. TIM1 drives the servo, TIM2 the buzzer, TIM3 the 10~ms
+keypad scan and TIM4 the 1~MHz clock. Timers, EXTI, ADC, watchdog, CRC unit, flash and DMA are written at register level~\cite{rm,pm}; ST's HAL~\cite{hal} is used only for
+the clock and for SPI1, I2C1 and USART1 transfers. The reader and display drivers, the ISO~14443A sequence and the font are my own code. User records (UID, salted PIN hash) are
+saved alternately to two flash pages with a CRC-32, so a power cut during a save leaves one valid page.
+AI tools were used as assistants for firmware, tests and documents; the wiring and all bench tests were done by me.
+
+\begin{figure}[ht]\centering\resizebox{0.9\textwidth}{!}{\input{../figures/fsm}}
+\caption{Access state machine (\code{app/access\_fsm.c}).}\label{fig:fsm}\end{figure}
+
+\subsection{Power}
+Table~\ref{tab:pwr} gives the calculated power budget; the current was not measured, because no multimeter was available. Voltages were measured
+with the ADC divider, sampled once per second: 5.15--5.17~V on the 5~V rail and 3.33~V on the AMS1117 output. In one run a sample taken 0.15~s after the servo started to
+move read 4.88~V, a dip of about 0.28~V; the board did not reset. The readings assume a 3.30~V ADC reference. The programmer reported 3.24~V for this supply, so they may be up to 2~\% too high.
+
+\begin{table}[ht]\centering\footnotesize
+\caption{Calculated supply current at 5~V.}\label{tab:pwr}
+\begin{tabularx}{\textwidth}{@{}P{5.2cm}llL@{}}
+\toprule
+\textbf{Mode} & \textbf{Estimated (mA)} & \textbf{Measured (mA)} & \textbf{How obtained}\\\midrule
+Idle (WFI sleep, OLED off) & 62.4 & -- & Calculated (Prop.~6.3)\\
+Average in normal use & 70.5 & -- & Calculated (Prop.~6.3)\\
+Active, servo moving & 374.8 & -- & Calculated (Prop.~6.3)\\
+Worst case, servo stalled & 675 & -- & Calculated (Prop.~6.3)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Test results}\label{sec:tests}
+The verdicts in Table~\ref{tab:res} use bench measurements on the real board only (for the cost, the order prices). \pass: the target was measured and met. \partialv: the function works on the board, but one part
+of the target was not tested. \nv: no hardware measurement exists. \fail: the target is missed. Other evidence is named as such: host tests (16 programs, 49\,298 checks, all pass) run the application code
+on the PC; Wokwi values come from a run before a later fix of the time base and were not repeated.
+
+\textbf{Not verified on hardware.} Without a multimeter, logic analyzer and bench supply I could not measure the supply current (NFR-3), the latencies (NFR-1, NFR-2), the display update time (FR-6), pulse widths, tone
+frequencies and the scan period (FR-2, FR-4, FR-7), the time to the first servo pulse (NFR-7) or the 4.5~V threshold (FR-13). Tested on a smaller scale than planned, or only on the PC, are: read range and 7-byte cards (FR-1),
+5 keys/s (FR-2), the 10~s PIN limit (FR-3), 20 users (FR-8), exit from the other states (FR-11), 100 cycles (NFR-6), 50 invalid attempts (NFR-8) and the stack use at run time (NFR-9).
+
+{\footnotesize
+\begin{xltabular}{\textwidth}{@{}lP{2.6cm}P{3.7cm}LP{1.65cm}@{}}
+\caption{Every requirement of the proposal, target and bench result. L1--L6 are the logs listed below the table.}\label{tab:res}\\\toprule
+\textbf{Req.} & \textbf{Requirement} & \textbf{Target (proposal)} & \textbf{Measured result} & \textbf{Verdict}\\\midrule\endfirsthead
+\toprule\textbf{Req.} & \textbf{Requirement} & \textbf{Target (proposal)} & \textbf{Measured result} & \textbf{Verdict}\\\midrule\endhead
+\bottomrule\endlastfoot
+FR-1 & Read card UID & $\geq$ 3~cm; $<$ 200~ms; 4 or 7~bytes & 2.91~ms and 3.85~ms (4-byte card, 2 reads, L1) & \partialv\\
+FR-2 & Keypad scan, debounce & 10~ms $\pm$1~\%; 0 missed or double keys at 5 keys/s & 160/160 keys, 0 double, 0 missed, at about 2.3 keys/s (L2). Scan period 9.98--10.02~ms in Wokwi & \partialv\\
+FR-3 & Card and correct PIN & Only a valid pair opens; PIN limit 10~s & 7 grants; 11 wrong PINs and 7 unknown cards denied (L3--L6). 10~s limit: host test & \partialv\\
+FR-4 & Servo bolt, relock & 1500/600~\textmu s $\pm$10; relock 5.0~s $\pm$0.1 after door closes & Relock 5.000~s, 4 of 4 (L3--L6). Pulses 1500.0/600.0~\textmu s in Wokwi & \partialv\\
+FR-5 & Lockout & 3 wrong PINs, 30~s $\pm$0.5 & 30.000~s after the third wrong PIN (L6) & \pass\\
+FR-6 & OLED, masked PIN & Update $<$ 100~ms; digits as \code{*} & Only \code{*} visible, never a digit & \partialv\\
+FR-7 & Tones and LEDs & 2~kHz 100~ms; 1~kHz 1~s & Tones heard, LEDs correct. Key tone 2.00~kHz, 100.0~ms in Wokwi & \partialv\\
+FR-8 & Users in flash & 20 users, CRC-32, kept after power loss & 2 users kept after a power cut and a watchdog reset (L6). 20 users: host test & \partialv\\
+FR-9 & Enrol and delete & Master card or UART; $<$ 30~s per user & By keypad: added in 14.4~s and 21.9~s; 2 users deleted (L3--L5). UART \code{ADD}/\code{DEL}: host test & \pass\\
+FR-10 & UART event log & 115200 8N1; CRC-8; 100~\% of events & 787/787 frames valid, 0 malformed, no overflow report (17 runs) & \pass\\
+FR-11 & Exit button & Opens in every state & Opened from idle and 3.1~s into a lockout (L6). All states: host test & \partialv\\
+FR-12 & Door-open alarm & After 15~s, 4~kHz & 15.000~s after opening, 2 of 2; clears on closing (L4, L5) & \pass\\
+FR-13 & 5~V monitor & 1~Hz; warn below 4.5~V $\pm$0.1 & 1~Hz samples; warnings at 3.60~V and 3.53~V during power-off (L4, L6) & \partialv\\
+\midrule
+NFR-1 & PIN to unlock & $<$ 100~ms & 81~ms calculated (Prop.~7.3) & \nv\\
+NFR-2 & Exit to unlock & $<$ 60~ms & 10.8~ms in Wokwi & \nv\\
+NFR-3 & Supply current & $<$ 100~mA average, $<$ 700~mA peak & 70.5 / 675~mA calculated (Prop.~6.3) & \nv\\
+NFR-4 & Size and weight & $\leq$ 200$\times$150$\times$60~mm, $<$ 500~g & Door model and enclosure not built & \fail\\
+NFR-5 & Cost & $<$ 1500~TL & \CostMeasured & \CostVerdict\\
+NFR-6 & Reliability & 100 cycles; restart $<$ 2~s after a hang & Restart in 1.06~s, cause \code{IWDG} logged (L6). 7 access cycles & \partialv\\
+NFR-7 & Locked after reset & Within 1~s & Servo goes to the locked position at power-on (by eye); after 20.6~ms in Wokwi & \partialv\\
+NFR-8 & PIN never shown & 0 PIN digits in 50 frames; 0 false accepts & 0 PIN-like fields in 787 frames (186 from the application) and none on the OLED. 18 invalid attempts denied, 50 planned & \partialv\\
+NFR-9 & Memory & $<$ 48~KB flash, $<$ 16~KB RAM & 26\,176~B flash, 7\,824~B RAM with 2~KB stack reserve (debug build) & \pass\\
+\end{xltabular}}
+{\footnotesize\raggedright Logs in \code{docs/evidence/bench-logs/}: L1~\code{20261223-032439}, L2 \code{20261226-024638\_T-2}, L3 \code{20261223-034944},
+L4 \code{20261223-035957}, L5 \code{20261226-021149}, L6 \code{20261226-022643}.\par}
+
+\begin{figure}[ht]\centering\resizebox{0.82\textwidth}{!}{\input{../figures/timeline}}
+\caption{Two door cycles measured on the board (log L5): relock 5.000~s after the door closes, and alarm 15.000~s after it opens.}\label{fig:time}\end{figure}
+
+\begin{figure}[ht]
+\begin{minipage}[t]{0.485\textwidth}\footnotesize
+\begin{verbatim}
+$EVT,69440,DENY,U01,BAD_PIN*DC
+$EVT,75585,DENY,U01,BAD_PIN*F8
+$EVT,82120,DENY,U01,BAD_PIN*B6
+$EVT,82120,LOCKOUT,U01,START*CD
+$EVT,112120,LOCKOUT,U01,END*53
+\end{verbatim}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}\footnotesize
+\begin{verbatim}
+02:31:54.350 tx $CMD,HANG*55
+02:31:54.354 rx $ACK,HANG*C5
+02:31:55.412 rx DualKey fw 0.1.0 (hw)
+02:31:55.413 rx $EVT,0,BOOT,-,IWDG*F2
+02:31:55.488 rx $EVT,76,STORE,-,PAGE_B*CC
+\end{verbatim}
+\end{minipage}
+\caption{Log L6. Left: lockout after the third wrong PIN, MCU time in ms. Right: forced hang and watchdog reset, PC time.}\label{fig:log}\end{figure}
+
+\textbf{Demonstration.} The demo shows: (1) power-on with the bolt locked; (2) a registered card and PIN, the bolt opening and the relock 5~s after the door closes; (3) an unknown card and three wrong PINs, the
+lockout, and the exit button opening the door during it; (4) the door held open until the alarm sounds after 15~s; (5) a power cut after which the users are still known. The PC log runs beside the prototype. The video shows two registered cards with their PINs, the relock, the door alarm, three wrong PINs with the lockout, the exit button ending it, the admin menu with the master key fob, and the PC log with \code{LIST} and a forced hang with the watchdog restart.
+
+\section{Discussion and conclusion}
+\textbf{Objectives.} O1 is partly met: the read time is about 50 times shorter than the limit, but the 3~cm range was not tested. O2 is partly met: all 18 invalid attempts were denied, not the planned
+50, and the right PIN with another user's card was not tried. O3 (latency) and O4 (current) are supported only by calculation and simulation. O5 is partly met with 2 users instead of 20. Every access function works on the board, but the criterion of Prop.~4.3,
+all Must tests passed with instruments, is not reached.
+
+\textbf{Limitations.} Test equipment should have been reserved before the parts arrived. The parts cost 1711.95~TL and miss the 1500~TL limit, mainly because of a second order of breadboards and wires. The prototype is on breadboards and has no fuse. MIFARE UIDs can be cloned~\cite{garcia}, and somebody with a
+flash dump can try all $10^4$ PINs against the salted FNV-1a hash, so DualKey is not for real security use.
+
+\textbf{Lessons learned.} (1) \emph{A simulator can mislead.} In Wokwi~\cite{wokwi} a 10~s timeout fired after 3~s. Review found a real race in my TIM4 overflow code, but a probe showed that the false timeout itself came from interrupts running inside masked
+sections, which the ARMv7-M architecture forbids~\cite{arm}. The race was fixed; it was never seen on hardware. (2) \emph{Small parts matter.} Without 100~nF on the reed input, each closing gives several \code{DOOR} frames. (3) \emph{Logs replace some instruments.} Time stamps with a CRC
+gave second-scale timing without extra equipment, but not pulse widths or current.
+
+\textbf{Next version.} First, a soldered board in an enclosure with the fuse, the 100~nF capacitors and a 30~ms debounce for the door sensor in firmware. Second, card authentication with a stronger PIN hash, so that a copied UID is not enough.
+
+\section{Cost and work division}
+{\small
+\begin{tabularx}{\textwidth}{@{}P{3.2cm}llL@{}}
+\toprule
+ & \textbf{Proposal} & \textbf{Final} & \textbf{Comment}\\\midrule
+Total cost (TL) & 1294.79 & \CostFinal & \CostComment\\
+\bottomrule
+\end{tabularx}
+
+\medskip
+\begin{tabularx}{\textwidth}{@{}LrLr@{}}
+\toprule
+\textbf{Work package} & \textbf{Demir Cücü (\%)} & \textbf{Work package} & \textbf{Demir Cücü (\%)}\\\midrule
+Hardware & 100 & Testing & 100\\
+Firmware & 100 & Report and presentation & 100\\
+\bottomrule
+\end{tabularx}}
+
+\section{References}
+\begingroup\footnotesize
+\renewcommand{\section}[2]{}
+\begin{thebibliography}{99}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+\bibitem{prop} D. Cücü, ``DualKey: A two-factor RFID and PIN door access controller on STM32F103,'' EEE 461 project proposal EEE461-PP-Cücü, Nov. 2026.
+\bibitem{ds} STMicroelectronics, ``STM32F103x8, STM32F103xB: Medium-density performance line Arm-based 32-bit MCU,'' Datasheet DS5319. [Online]. Available: \url{https://www.st.com/resource/en/datasheet/stm32f103c8.pdf}
+\bibitem{rc} NXP Semiconductors, ``MFRC522: Standard performance MIFARE and NTAG frontend,'' Product data sheet. [Online]. Available: \url{https://www.nxp.com/docs/en/data-sheet/MFRC522.pdf}
+\bibitem{stlink} stlink-org, ``stlink: Open source STM32 MCU programming toolset,'' GitHub. [Online]. Available: \url{https://github.com/stlink-org/stlink}
+\bibitem{oled} Solomon Systech, ``SSD1306: 128 x 64 dot matrix OLED/PLED segment/common driver with controller,'' Datasheet. [Online]. Available: \url{https://cdn-shop.adafruit.com/datasheets/SSD1306.pdf}
+\bibitem{rm} STMicroelectronics, ``RM0008: STM32F101xx, STM32F102xx, STM32F103xx, STM32F105xx and STM32F107xx advanced Arm-based 32-bit MCUs,'' Reference manual. [Online]. Available: \url{https://www.st.com}
+\bibitem{pm} STMicroelectronics, ``PM0075: STM32F10xxx Flash memory microcontrollers,'' Programming manual. [Online]. Available: \url{https://www.st.com}
+\bibitem{hal} STMicroelectronics, ``STM32CubeF1 MCU firmware package,'' GitHub. [Online]. Available: \url{https://github.com/STMicroelectronics/STM32CubeF1}
+\bibitem{garcia} F. D. Garcia \emph{et al.}, ``Dismantling MIFARE Classic,'' in \emph{Computer Security -- ESORICS 2008}, LNCS vol. 5283, Springer, 2008, pp. 97--114.
+\bibitem{wokwi} Wokwi, ``STM32 Blue Pill: simulation features.'' [Online]. Available: \url{https://docs.wokwi.com/parts/board-stm32-bluepill}
+\bibitem{arm} Arm Ltd., ``ARMv7-M Architecture Reference Manual,'' DDI 0403. [Online]. Available: \url{https://developer.arm.com}
+\end{thebibliography}
+\endgroup
+
+\clearpage
+\section*{Appendix: Schematic}
+\begin{figure}[!ht]\centering
+\includegraphics[angle=90,height=0.86\textheight]{../figures/schematic.pdf}
+\caption{Schematic of the prototype. Dashed parts (C1--C3) are not fitted.}\label{fig:sch}\end{figure}
+\end{document}

@@ -1,0 +1,9 @@
+# DualKey - Wokwi project config at the repo root: application build (sim preset).
+# Build first:  cd firmware && cmake --preset sim && cmake --build --preset sim
+# Run:          wokwi-cli . --diagram-file sim/diagram.json --timeout 5000
+# The diagram lives in sim/ (shared with sim/wokwi.toml, which runs the sim-demo
+# bring-up build for sim/scenarios/step-b-bsp.yaml). Paths are relative to this file.
+[wokwi]
+version = 1
+firmware = 'firmware/build/sim/dualkey.bin'
+elf = 'firmware/build/sim/dualkey.elf'
