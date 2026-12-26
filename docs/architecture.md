@@ -64,7 +64,28 @@ in a short critical section that **restores** PRIMASK (`port_irq_save/restore`).
 | D22 | OLED: 3 failed flushes → bus recovery + re-init, retry every 5 s; blank after 30 s idle. RFID: 3 tries on a read error | proposal §7.5 error handling |
 | D23 | `DUALKEY_KEYLOG` sends key values for T-2; own preset, banner, OLED title; CMake error with demo/release | T-2 needs key values, NFR-8 forbids them in every other image |
 
-## 5. Known limitations / to verify
+## 5. Worst-case latency (calculated)
+Calculated from the code and settings of the final firmware. **Not measured on hardware.**
+
+| Part of one main-loop pass | Worst case | Basis |
+|---|---|---|
+| Card reader | 24.5 ms | 3 tries (`RFID_TRIES`) × 6.4 ms for a 7-byte UID, scaled from the measured 3.85 ms for 4 bytes, + 5.3 ms HLTA, which always ends by the 5 ms reader timeout |
+| OLED | 9.2 ms | 3 changed pages (state, PIN field, supply) × 3.05 ms at 400 kHz |
+| Rest | 1.3 ms | FSM, drawing, ADC (8 × 21 µs), interrupts |
+| **Loop pass** | **35 ms** | proposal §7.3: 30 ms |
+
+| Path | Sum | Total | Limit |
+|---|---|---|---|
+| `#` → unlock pulse (NFR-1) | debounce 30 + loop 35 + FSM 1 + PWM period 20 | **86 ms** | 100 ms |
+| Exit button → unlock pulse (NFR-2) | loop 35 + FSM 1 + PWM period 20 | **56 ms** | 60 ms |
+| `#` → bolt fully open (O3) | 86 + 150 (typical SG90 travel for 90°, no load) | **236 ms** | 300 ms |
+
+- Debounce: two equal 10 ms samples need at most 20 ms; 10 ms more is allowed for one sample lost to contact bounce.
+- **Exception:** `save()` blocks the loop while a user is added or deleted: page erase ≤ 40 ms + 168 half-words × 70 µs ≈ 52 ms.
+  An exit press at that moment can take about 108 ms, which is over the NFR-2 limit.
+- Not covered: faults, such as an OLED that is plugged in again (full re-initialisation) or a reader that stops answering.
+
+## 6. Known limitations / to verify
 - Wokwi (checked 09.12 with wokwi-cli 0.29.1): HSE/PLL works (`clock_verify()` passes);
   reset cause reads `UNK`; I2C runs at ~96 kHz; SPI1 MISO needs AF mode (D1); the MFRC522
   model needs FIFO burst reads (D17) and answers a 7-byte NFC tag at CL1 without the cascade

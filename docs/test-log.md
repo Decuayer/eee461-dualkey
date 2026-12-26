@@ -5,6 +5,7 @@ U = host unit test (PC). Results: bench runs of 17, 23 and 26.12.2026, raw logs 
 
 - **Pass**: measured on the real board (or by the build for T-22) and target met.
 - **Partial**: works on the board, but part of the target was not tested.
+- **Met by analysis**: a worst-case calculation meets the target; not measured on hardware.
 - **Not verified**: no hardware measurement, because no multimeter or logic analyzer was available.
 - **Fail**: target missed.
 
@@ -21,10 +22,10 @@ U = host unit test (PC). Results: bench runs of 17, 23 and 26.12.2026, raw logs 
 | T-9 | FR-8, O5 | H | 20/20 users after 20 power cycles; page B used when A corrupt | 2 users kept after a power cut and an IWDG reset | Partial (2 of 20 users) | `20261226-022643` |
 | T-10 | FR-9 | S, H | enrolment < 30 s; deleted card denied | 14.4 s and 21.9 s; 2 users deleted | Pass | `20261223-034944` to `20261226-021149` |
 | T-11 | FR-10 | S, H | 50/50 frames, all CRC-8 valid | 787/787 frames valid | Pass | `docs/evidence/bench-logs/` |
-| T-12 | FR-11, NFR-2 | S, H | unlock in every state; PA0 → PA8 < 60 ms | opened from idle and from LOCKOUT. Latency not measured | Partial | `20261226-022643` |
+| T-12 | FR-11, NFR-2 | S, H | unlock in every state; PA0 → PA8 < 60 ms | opened from idle and from LOCKOUT. Latency not measured; calculated worst case 56 ms, except while a user is saved | Partial, latency met by analysis | `20261226-022643` |
 | T-13 | FR-12 | S, H | alarm 15.0–15.5 s after opening | 15.000 s, 2 of 2 | Pass | `20261223-035957`, `20261226-021149` |
 | T-14 | FR-13 | S, H | warning at 4.5 V ±0.1 V | `VLOW` at 3.60 V and 3.53 V during power-off | Partial (threshold not measured) | `20261223-035957`, `20261226-022643` |
-| T-15 | NFR-1, O3 | S, H | '#' → PA8 < 100 ms; bolt open < 300 ms | – | Not verified | calculated 81 ms (proposal §7.3) |
+| T-15 | NFR-1, O3 | S, H | '#' → PA8 < 100 ms; bolt open < 300 ms | not measured; calculated worst case 86 ms, bolt open after 236 ms | Met by analysis | [architecture.md §5](architecture.md#5-worst-case-latency-calculated) |
 | T-16 | NFR-3, O4 | H | average < 100 mA; peak < 700 mA | – | Not verified | calculated 70.5 / 675 mA (proposal §6.3) |
 | T-17 | NFR-4 | H | ≤ 200×150×60 mm; < 500 g | enclosure not built | Fail | – |
 | T-18 | NFR-5 | – | < 1500 TL | 1711.95 TL (sum of two orders, no spare MCU board) | Fail | `docs/evidence/cost.md` |
