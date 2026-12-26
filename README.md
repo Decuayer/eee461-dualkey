@@ -2,7 +2,7 @@
 <p align="center"><b>Two-factor door access controller on an STM32F103: an RFID card <i>and</i> a PIN open the bolt.</b></p>
 
 <p align="center">
-  <a href="https://github.com/Decuayer/eee461-dualkey/actions/workflows/ci.yml"><img src="https://github.com/Decuayer/eee461-dualkey/actions/workflows/ci.yml/badge.svg?branch=develop" alt="CI status"></a>
+  <a href="https://github.com/Decuayer/eee461-dualkey/actions/workflows/ci.yml"><img src="https://github.com/Decuayer/eee461-dualkey/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
   <img src="https://img.shields.io/badge/MCU-STM32F103C8T6-03234B" alt="MCU: STM32F103C8T6">
   <img src="https://img.shields.io/badge/C11-no%20RTOS%2C%20no%20malloc-555555" alt="C11, no RTOS, no malloc">
   <img src="https://img.shields.io/badge/flash-26.2%20of%2048%20KB-2e7d32" alt="Flash: 26.2 of 48 KB">
