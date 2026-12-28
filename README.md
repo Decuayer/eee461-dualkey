@@ -20,7 +20,7 @@ Individual project for **EEE 461 Embedded System Design**, Fall 2026, by **Demir
 | [<img src="docs/figures/readme/report-cover.png" height="300" alt="First page of the final report">](docs/report/EEE461_Report_Cucu.pdf) | [<img src="docs/figures/readme/slides-cover.png" height="230" alt="Title slide of the presentation">](docs/slides/EEE461_Slides_Cucu.pdf) |
 | [EEE461_Report_Cucu.pdf](docs/report/EEE461_Report_Cucu.pdf) | [EEE461_Slides_Cucu.pdf](docs/slides/EEE461_Slides_Cucu.pdf) |
 
-**Contents:** [What it does](#what-it-does) · [Results](#results) · [Hardware](#hardware) · [Firmware](#firmware) · [Build and flash](#build-and-flash) · [PC logger](#pc-logger) · [Tests](#tests) · [Repository layout](#repository-layout) · [Documentation](#documentation)
+**Contents:** [What it does](#what-it-does) · [Results](#results) · [Hardware](#hardware) · [Firmware](#firmware) · [Build and flash](#build-and-flash) · [PC logger](#pc-logger) · [Tests](#tests) · [Repository layout](#repository-layout) · [Documentation](#documentation) · [License](#license)
 
 ## What it does
 
@@ -169,5 +169,9 @@ docs/           report, slides, figures, test evidence
 | [Architecture](docs/architecture.md) | Design decisions with reasons |
 | [Protocol](docs/protocol.md) | UART frames, events and commands |
 | [Status](docs/STATUS.md) | Project history and deviations from the proposal |
+
+## License
+
+DualKey's own code and documents are released under the [MIT License](LICENSE). The ST and Arm files in `firmware/Drivers/`, and three ST files in `firmware/Core/` and `firmware/startup/`, keep their own licences (BSD-3-Clause and Apache-2.0). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 AI tools were used as assistants for firmware, tests and documents. The wiring and all bench tests were done by the author.
