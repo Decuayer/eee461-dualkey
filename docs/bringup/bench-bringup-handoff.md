@@ -11,39 +11,7 @@
 
 ---
 
-## 1. Instructor Final Submission Requirements (Sertaç — IEULearn)
-
-- **Presentation & Demo Date:** **30.12.2026** (during class and lab hours; slides + live demo or demo video)
-- **Final Upload Deadline:** **03.01.2027** (through IEULearn)
-- **Report Length:** **5–8 pages**, including figures and tables (follow-up to proposal submitted 22.11.2026; do not repeat unchanged proposal sections, refer to them; remove all italic guidance text).
-- **Required Deliverables & Exact File Names (solo student → `Cucu`):**
-  - Final Report (PDF): `EEE461_Report_Cucu.pdf`
-  - Presentation Slides (PDF): `EEE461_Slides_Cucu.pdf`
-  - Demo Video (2–3 min, MP4 or link in report): `EEE461_Video_Cucu.mp4`
-  - Source Code (ZIP or repo link in report): `EEE461_Code_Cucu.zip`
-- **Required Report Sections (per Template):**
-  1. Document Control & Project Information (title, MCU/board, repo link, demo video link, student table)
-  2. Summary (100–150 words: what was built, key measured results, whether proposal objectives were met)
-  3. Changes since the proposal (table: Proposal item/section | Change made | Reason)
-  4. Final system design:
-     - 4.1 Block diagram (part numbers + interface on each connection)
-     - 4.2 Hardware (component table + **prototype photo** + schematic in appendix)
-     - 4.3 Firmware (1 short paragraph + flowchart / state machine diagram)
-     - 4.4 Power (estimated vs. measured current table + measurement method)
-  5. Test results (table mapping every proposal requirement `FR-1..13`, `NFR-1..9` with Target, Measured result, Pass/Fail + supporting log/plot/figure + brief Demo description)
-  6. Discussion and conclusion (objectives met/not met, limitations, lessons learned, 1–2 improvements for v2)
-  7. Cost and work division (Proposal vs. Final cost in TL + work package table)
-  8. References (IEEE format)
-- **Grading Rubric:**
-  - Working prototype and demonstration (live or video): **30%**
-  - Test results against proposal requirements: **20%**
-  - Final hardware and firmware design: **20%**
-  - Presentation: **15%**
-  - Report quality (changes, discussion, writing): **15%**
-
----
-
-## 2. Bench Environment & Tooling Used
+## 1. Bench Environment & Tooling Used
 
 - **Development & Build Host:** macOS (pre-built firmware images from `firmware/build/{hw-demo,hw-keylog,hw-debug}/dualkey.bin`, GCC xPack 15.2.1).
 - **Flashing & Logging Host:** Windows laptop (USB-A ports for ST-LINK V2 and CP2102).
@@ -63,7 +31,7 @@
 
 ---
 
-## 3. 12-Step Multimeter-Free Hardware Bring-Up Log
+## 2. 12-Step Multimeter-Free Hardware Bring-Up Log
 
 All 12 assembly steps were completed incrementally with power disconnected during every wiring change. **Zero components were damaged.**
 
@@ -86,7 +54,7 @@ All 12 assembly steps were completed incrementally with power disconnected durin
 
 ---
 
-## 4. Final Hardware Built (for Report §4.2)
+## 3. Final Hardware Built (for Report §4.2)
 
 | Component | Part Number | Interface to MCU | MCU Pins | Power Rail |
 |---|---|---|---|---|
@@ -106,7 +74,7 @@ All 12 assembly steps were completed incrementally with power disconnected durin
 
 ---
 
-## 5. Changes / Deviations Since Proposal (for Report §3 & §6)
+## 4. Changes / Deviations Since Proposal (for Report §3 & §6)
 
 In addition to the software deviations already documented in `docs/STATUS.md` (§7), hardware bring-up confirmed the following physical/operational items:
 
@@ -119,7 +87,7 @@ In addition to the software deviations already documented in `docs/STATUS.md` (�
 
 ---
 
-## 6. Complete Bench Test Results (for Report §5 & Checklists B/C/D)
+## 5. Complete Bench Test Results (for Report §5 & Checklists B/C/D)
 
 ### 6.1 Summary of Key Bench Log Evidence (`docs/evidence/bench-logs/`)
 
